@@ -2,22 +2,23 @@
 
 QuantityKit is designed for exact quantity calculations and localized presentation in browsers and Node.js. Deterministic operations use local data and caller-provided context. The core uses standard JavaScript APIs and has no framework or service dependencies.
 
-The current package provides an exact numeric engine, immutable instance configuration, locale tag canonicalization, canonical unit ID validation, and explicit alias lookup. The conversion, formatting, catalog, broader localization, and adapter designs describe future capabilities. See the [README](../README.md) for the public entry point and examples.
+The current package provides an exact numeric engine, number spelling and cardinal plural selection for Persian and English, immutable instance configuration, and explicit unit aliases. The conversion, quantity formatting, catalog, and adapter designs describe future capabilities. See the [README](../README.md) for the public entry point and examples.
 
 ## Module boundaries
 
-| Module                                  | Responsibility                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `src/index.ts` and `src/core/`          | Public exports, instance configuration, and the public error contract.                       |
-| `src/numeric/`                          | Exact values, validated numeric input, comparison, serialization, rounding, and work limits. |
-| `src/registry/`                         | Canonical identifiers, explicit alias lookup, and validation of registry definitions.        |
-| `src/conversion/`                       | Quantity-kind compatibility, conversion models, and required context.                        |
-| `src/units/` and `src/currencies/`      | Reference definitions, standards mappings, and currency profiles.                            |
-| `src/locales/fa/` and `src/locales/en/` | Number spelling, localized patterns, and unit and currency names for each locale.            |
-| `src/formatting/`                       | Unit selection, decomposition, number rendering, and assembly of text and structured parts.  |
-| `src/adapters/alpine/`                  | Integration with the Alpine instance owned by the application.                               |
+| Module                             | Responsibility                                                                                        |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `src/index.ts` and `src/core/`     | Public exports, instance configuration, and the public error contract.                                |
+| `src/numeric/`                     | Exact values, validated numeric input, comparison, serialization, rounding, and work limits.          |
+| `src/registry/`                    | Canonical identifiers, explicit alias lookup, and validation of registry definitions.                 |
+| `src/conversion/`                  | Quantity-kind compatibility, conversion models, and required context.                                 |
+| `src/units/` and `src/currencies/` | Reference definitions, standards mappings, and currency profiles.                                     |
+| `src/locales/`                     | Built-in language rules, exact cardinal plural categories, locale resolution, and custom definitions. |
+| `src/spelling/`                    | Validation, exact display precision, text assembly, and structured results.                           |
+| `src/formatting/`                  | Unit selection, decomposition, number rendering, and assembly of text and structured parts.           |
+| `src/adapters/alpine/`             | Integration with the Alpine instance owned by the application.                                        |
 
-Numeric primitives are independent of presentation and unit definitions. Registry and conversion code may depend on numeric primitives and canonical identifiers. Reference definitions provide data to the registry and conversion engine. Locale code supplies parsing and presentation conventions without performing conversions. Formatting coordinates numeric, registry, conversion, and locale capabilities. Framework adapters consume the public core API. Keep dependencies acyclic and add directories as they gain implementations.
+Numeric primitives are independent of language, presentation, and unit definitions. Spelling consumes numeric values and locale definitions. Registry and conversion code may depend on numeric primitives and canonical identifiers. Reference definitions provide data to the registry and conversion engine. Formatting can coordinate numeric, registry, conversion, and locale capabilities. Framework adapters consume the public core API. Keep dependencies acyclic and add directories as they gain implementations.
 
 Prefer immutable definitions and pure operations. The `createQuantityKit` factory builds an isolated instance from validated defaults and application configuration. It defaults to `en-US` and canonicalizes the configured locale with `Intl.getCanonicalLocales`. Numeric policies, formatting preferences, and custom registry extensions can be added to this model as those capabilities become available. Per-call options should override instance defaults where the operation supports them. Copy or validate caller-owned configuration at the boundary and keep mutable lookup state private. Configuration processing must avoid prototype-sensitive object lookup and merging. Conversion definitions are data or trusted application functions. The runtime must never evaluate expression strings or log to the console by default.
 
@@ -33,7 +34,13 @@ Future exact conversion factors can be supplied as integers, decimal strings, or
 
 ### Resource limits
 
-The exact engine checks input length, digit count, and exponent magnitude before constructing large integers or powers of ten. `NUMERIC_LIMITS` sets fixed bounds for rational components, intermediate arithmetic, decimal places, and output length. Work outside those bounds raises a numeric error. Future spelling and quantity formatting will also need limits on scale, output length, and the number of generated components.
+The exact engine checks input length, digit count, and exponent magnitude before constructing large integers or powers of ten. `NUMERIC_LIMITS` sets fixed bounds for rational components, intermediate arithmetic, decimal places, and output length. Work outside those bounds raises a numeric error. Number spelling adds limits for integer word scales, further linguistic work, and generated text.
+
+## Number spelling and locale definitions
+
+Spelling resolves a specific output locale and validates input through the exact numeric engine. It applies requested precision and rounding before language rules render the value. The same rendering pipeline returns plain text, an immutable detailed result, or an input inspection result. Decimal spelling reads validated digits or positional fractions. Natural spelling uses the normalized rational and uses its exact ratio when the locale has no ordinary fraction term. Cardinal plural selection evaluates the visible decimal form and its fractional length directly, using language rules without floating-point conversion.
+
+The built-in output locales are `fa-IR`, `en-US`, and `en-GB`. American and British English share vocabulary and scale definitions but use different conjunction and sign rules. Persian uses its own vocabulary and compositional scale convention. Custom definitions supply language-specific cardinal, fractional, and plural behavior and are validated and scoped to the instance that receives them. Built-in spellings, applications' measurement preferences, and numeric input locales are independent. A new output language can use the application’s canonical numeric values without adding a parsing locale or changing the numeric engine. See [Number Spelling](number-spelling.md) for grammar, locale registration, and limits.
 
 ## Unit identification and registries
 
@@ -73,9 +80,9 @@ An input of 1500 grams could render as “1500 grams,” “one thousand five hu
 
 For mixed units, decompose with an ordered chain compatible with the requested quantity kind and preserve the sum expressed in the reference unit. Apply the requested rounding to the smallest retained component and carry into adjacent components before rendering. For example, rounding the last component of a duration can carry seconds into minutes and then minutes into hours. Keep sign handling consistent across components. Treat empty input as absent and preserve zero as a valid quantity. Locale rules govern plural categories and conjunctions based on displayed components and their precision.
 
-The first presentation locale targets are `fa-IR`, `en-US`, and `en-GB`. Keep text direction, number spelling, word scales, decimal and fraction pronunciation, unit labels, plural rules, and conjunctions in explicit locale data or functions. The numeric parser supplies its own explicit input policy, and presentation locale modules can be added independently of exact arithmetic and conversion. Let applications configure language, region, measurement preference, and conversion policy independently. For example, an English-language interface can prefer metric output, and a Persian interface can display the currency the caller selected.
+Future quantity formatting can reuse spelling and plural selection. Unit labels and their grammatical forms belong to presentation locale data. The numeric parser supplies its own explicit input policy, and presentation locale modules can be added independently of exact arithmetic and conversion. Let applications configure language, region, measurement preference, and conversion policy independently. For example, an English-language interface can prefer metric output, and a Persian interface can display the currency the caller selected.
 
-`Intl` can supply locale tag canonicalization, supported numeric formatting parts, plural rules, and list patterns where appropriate. Preserve exactness at the `Intl` boundary and document when locale data varies by runtime. Number-to-words requires dedicated linguistic rules. Conversion uses the registry-defined relationships. [ECMAScript Internationalization API specification](https://tc39.es/ecma402/)
+`Intl` supplies locale tag canonicalization and can supply numeric formatting parts or list patterns where appropriate. Preserve exactness at the `Intl` boundary and document when locale data varies by runtime. Number spelling and cardinal plural selection use the package's own locale rules. Conversion uses registry-defined relationships. [ECMAScript Internationalization API specification](https://tc39.es/ecma402/)
 
 ## Catalog and currency profiles
 
@@ -95,9 +102,9 @@ Currency identifiers and standard codes define identity. Localized names and sym
 
 ## Public API and errors
 
-The package root exposes numeric, configuration, and alias operations. Expose new methods only when their inputs, results, failures, and entry points can be tested. The proposed workflows are `resolveUnit` for registry-backed resolution, `convert` for a single target, `decompose` for mixed units, `spellNumber` for number-to-words, and `formatQuantity` for presentation. For example, a future call to `kit.convert('1500', 'mass.gram', 'mass.kilogram')` could return a structured exact quantity for reuse by `kit.formatQuantity`. The signature and return shape remain design examples.
+The package root exposes numeric, number-spelling, plural, configuration, and alias operations. Planned workflows include `resolveUnit` for registry-backed resolution, `convert` for a single target, `decompose` for mixed units, and `formatQuantity` for presentation. For example, a future call to `kit.convert('1500', 'mass.gram', 'mass.kilogram')` could return a structured exact quantity for reuse by `kit.formatQuantity`. The signature and return shape remain design examples.
 
-Configuration violations are programming errors with clear messages and stable, machine-readable `QuantityKitConfigurationError` codes. A missing alias is a normal lookup outcome. The strict numeric API reports invalid values and impossible operations using `QuantityKitNumericError`. Numeric inspection surfaces expected input errors as data so applications can respond to edits. Future operations have additional failure cases such as unknown or ambiguous units, incompatible quantity kinds, and missing context. Throw for violated programming contracts and let unexpected exceptions surface. Framework adapters should translate ordinary failures into UI behavior while keeping core operations free of logging and rendering side effects.
+Configuration violations use stable, machine-readable `QuantityKitConfigurationError` codes. A missing alias is a normal lookup outcome. Strict numeric operations use `QuantityKitNumericError` for invalid values and impossible operations. Number spelling reuses these errors and adds `QuantityKitSpellingError` for locale and rendering failures. Inspection surfaces expected input and rendering failures as data. Invalid options and unexpected exceptions propagate. Future framework adapters can translate ordinary failures into UI behavior while retaining the exact value when valid.
 
 | Configuration error code | Condition                                                             |
 | ------------------------ | --------------------------------------------------------------------- |

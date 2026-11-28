@@ -40,7 +40,7 @@ export function inspectNumericInput(
   input: unknown,
   options?: NumericParseOptions,
 ): NumericInspectionResult {
-  const result = inspect(input, options)
+  const result = inspectRationalInput(input, options)
   if (result.status !== 'valid') return result
 
   return { ...result, value: toExactValue(result.value) }
@@ -50,11 +50,15 @@ export function readNumericInput(
   input: unknown,
   options?: NumericParseOptions,
 ): Rational {
-  const result = inspect(input, options)
+  return requireCompleteNumericInput(inspectRationalInput(input, options)).value
+}
 
+export function requireCompleteNumericInput<Valid extends { status: 'valid' }>(
+  result: Valid | Exclude<NumericInspectionResult, { status: 'valid' }>,
+): Valid {
   switch (result.status) {
     case 'valid':
-      return result.value
+      return result
     case 'empty':
       throw new QuantityKitNumericError(
         'EMPTY_INPUT',
@@ -70,7 +74,10 @@ export function readNumericInput(
   }
 }
 
-function inspect(input: unknown, options?: NumericParseOptions): ParsedInput {
+export function inspectRationalInput(
+  input: unknown,
+  options?: NumericParseOptions,
+): ParsedInput {
   const locale = readInputLocale(options)
 
   try {
@@ -93,7 +100,9 @@ function inspect(input: unknown, options?: NumericParseOptions): ParsedInput {
   }
 }
 
-function readInputLocale(options: unknown): NumericInputLocale | undefined {
+export function readInputLocale(
+  options: unknown,
+): NumericInputLocale | undefined {
   if (options === undefined) return undefined
 
   checkNumericOptions(options)

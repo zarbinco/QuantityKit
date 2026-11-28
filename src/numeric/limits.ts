@@ -10,15 +10,11 @@ export const NUMERIC_LIMITS = /* @__PURE__ */ Object.freeze({
   outputLength: 4096,
 })
 
-const COMPONENT_BOUND = /* @__PURE__ */ decimalBound(
-  NUMERIC_LIMITS.componentDigits,
-)
-const INTERMEDIATE_BOUND = /* @__PURE__ */ decimalBound(
-  NUMERIC_LIMITS.intermediateDigits,
-)
+const COMPONENT_BOUND = /* @__PURE__ */ decimalBound('componentDigits')
+const INTERMEDIATE_BOUND = /* @__PURE__ */ decimalBound('intermediateDigits')
 
-function decimalBound(digits: number): bigint {
-  return 10n ** BigInt(digits)
+function decimalBound(key: 'componentDigits' | 'intermediateDigits'): bigint {
+  return 10n ** BigInt(NUMERIC_LIMITS[key])
 }
 
 export function checkComponent(value: bigint): void {

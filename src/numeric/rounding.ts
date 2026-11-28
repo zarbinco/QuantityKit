@@ -31,16 +31,12 @@ export function roundExact(
   )
   const mode = readRoundingMode(ownNumericOption(options, 'mode'))
   const rational = readNumericInput(input)
-  const { scaledInteger, scale, changed } = quantizeRational(
-    rational,
-    decimalPlaces,
-    mode,
-  )
+  const quantized = quantizeRational(rational, decimalPlaces, mode)
   const original = toExactValue(rational)
-  const value = changed
-    ? toExactValue(normalizeRational(scaledInteger, scale))
+  const value = quantized.changed
+    ? toExactValue(roundedRational(rational, quantized))
     : original
-  return Object.freeze({ original, value, changed })
+  return Object.freeze({ original, value, changed: quantized.changed })
 }
 
 export function readDecimalPlaces(value: unknown): number {
@@ -74,6 +70,15 @@ interface QuantizedRational {
   readonly scaledInteger: bigint
   readonly scale: bigint
   readonly changed: boolean
+}
+
+export function roundedRational(
+  original: Rational,
+  result: QuantizedRational,
+): Rational {
+  return result.changed
+    ? normalizeRational(result.scaledInteger, result.scale)
+    : original
 }
 
 export function quantizeRational(

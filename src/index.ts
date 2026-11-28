@@ -35,3 +35,28 @@ export type {
   RoundingOptions,
   RoundingResult,
 } from './numeric/types.js'
+export {
+  spellNumber,
+  spellNumberDetailed,
+  inspectNumberSpelling,
+  selectPluralCategory,
+} from './spelling/spelling.js'
+export { SPELLING_LIMITS } from './spelling/limits.js'
+export { QuantityKitSpellingError } from './spelling/spelling-error.js'
+export type { SpellingErrorCode } from './spelling/spelling-error.js'
+export type {
+  FractionWordsInput,
+  LocaleDefinition,
+  PluralCategory,
+  PluralOperands,
+} from './locales/types.js'
+export type {
+  DecimalStyle,
+  LargeNumberPolicy,
+  NumberSpellingInspectionResult,
+  NumberSpellingResult,
+  PluralCategoryOptions,
+  PowerSumComponent,
+  SpellNumberOptions,
+  TrailingZeroPolicy,
+} from './spelling/types.js'

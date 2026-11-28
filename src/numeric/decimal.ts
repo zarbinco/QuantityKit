@@ -2,7 +2,7 @@ import { NUMERIC_LIMITS } from './limits.js'
 import { QuantityKitNumericError } from './numeric-error.js'
 import { checkNumericOptions, ownNumericOption } from './options.js'
 import { readNumericInput } from './parse.js'
-import { absBigInt } from './rational.js'
+import { absBigInt, type Rational } from './rational.js'
 import {
   quantizeRational,
   readDecimalPlaces,
@@ -35,7 +35,10 @@ export function toDecimalString(
     )
   }
 
-  const rational = readNumericInput(input)
+  return serializeExactRational(readNumericInput(input))
+}
+
+export function serializeExactRational(rational: Rational): string {
   const decimalPlaces = exactDecimalPlaces(rational.denominator)
   // Exact terminating expansions can need more places than callers can request for rounding.
   // Check their full length before constructing a power of ten for the fractional part.
@@ -87,7 +90,10 @@ function checkDecimalLength(
   }
 }
 
-function writeDecimal(scaledInteger: bigint, decimalPlaces: number): string {
+export function writeDecimal(
+  scaledInteger: bigint,
+  decimalPlaces: number,
+): string {
   const magnitude = absBigInt(scaledInteger).toString()
   const negative = scaledInteger < 0n
   const integerDigits = Math.max(1, magnitude.length - decimalPlaces)

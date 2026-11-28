@@ -1,17 +1,21 @@
+import type { LocaleDefinition } from '../locales/types.js'
 import { isCanonicalUnitId } from '../registry/unit-id.js'
+import { createSpellingOperations } from '../spelling/spelling.js'
+import type { SpellingOperations } from '../spelling/types.js'
 import { QuantityKitConfigurationError } from './configuration-error.js'
 
 export type ExternalUnitId = string | number
 
 export interface QuantityKitOptions {
   readonly locale?: string
+  readonly locales?: readonly LocaleDefinition[]
   readonly unitAliases?: readonly (readonly [
     externalId: ExternalUnitId,
     canonicalUnitId: string,
   ])[]
 }
 
-export interface QuantityKit {
+export interface QuantityKit extends SpellingOperations {
   readonly locale: string
   readonly getUnitAlias: (externalId: ExternalUnitId) => string | undefined
 }
@@ -40,10 +44,22 @@ export function createQuantityKit(
       ? options.unitAliases
       : undefined,
   )
+  const localeDefinitions = Object.getOwnPropertyDescriptor(options, 'locales')
+  if (
+    localeDefinitions &&
+    !Object.prototype.hasOwnProperty.call(localeDefinitions, 'value')
+  ) {
+    throw new QuantityKitConfigurationError(
+      'INVALID_OPTIONS',
+      'The locales option must be a data property.',
+    )
+  }
+  const spelling = createSpellingOperations(locale, localeDefinitions?.value)
 
   return Object.freeze({
     locale,
     getUnitAlias: (externalId: ExternalUnitId) => aliases.get(externalId),
+    ...spelling,
   })
 }
 

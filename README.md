@@ -2,13 +2,50 @@
 
 **Convert. Format. Spell.**
 
-QuantityKit is a precision-first TypeScript toolkit for exact numeric input and arithmetic. Its architecture also supports future workflows such as displaying measurements in a preferred unit, spelling invoice amounts, and formatting quantities in multiple languages.
+QuantityKit is a precision-first TypeScript toolkit for exact numeric input, arithmetic, and number spelling in Persian, American English, and British English. Use it to validate typed amounts, preserve large numbers across JSON, and render numbers as words.
 
 The core runs locally in modern browsers and Node.js without framework or runtime package dependencies. It represents exact values as immutable, JSON-compatible rationals and applies rounding at explicit boundaries.
 
 ## Current API
 
-The package is private. The package root exports exact numeric operations, instance configuration, locale tag validation, and explicit unit aliases. Unit and currency conversion, number-to-words, localized quantity formatting, catalogs, and framework adapters are planned.
+The package is private. The package root exports number spelling, cardinal plural selection, exact numeric operations, and instance configuration with explicit unit aliases. Unit and currency conversion, localized quantity formatting, catalogs, and framework adapters are planned.
+
+### Numbers in words
+
+```ts
+import {
+  createQuantityKit,
+  inspectNumberSpelling,
+  selectPluralCategory,
+  spellNumber,
+  spellNumberDetailed,
+} from '@zarbinco/quantity-kit'
+
+spellNumber('125', { locale: 'en-US' }) // 'one hundred twenty-five'
+spellNumber('-125', { locale: 'en-GB' }) // 'minus one hundred and twenty-five'
+spellNumber('1500', { locale: 'fa-IR' }) // 'هزار و پانصد'
+spellNumber('1e63') // 'one vigintillion'
+
+spellNumber('1.05') // 'one point zero five'
+spellNumber('1.05', { decimalStyle: 'place-value' }) // 'one and five hundredths'
+spellNumber('3/2', { decimalStyle: 'natural' }) // 'one and a half'
+spellNumber('۱٬۲۵۰', { inputLocale: 'fa-IR' }) // 'one thousand two hundred fifty'
+
+const rounded = spellNumberDetailed('1.005', {
+  decimalPlaces: 2,
+  roundingMode: 'half-even',
+})
+rounded.text // 'one point zero zero'
+rounded.displayedDecimal // '1.00'
+rounded.changed // true
+selectPluralCategory('1.00') // 'other'
+
+const kit = createQuantityKit({ locale: 'fa-IR' })
+kit.spellNumber('1500') // 'هزار و پانصد'
+inspectNumberSpelling('۱۲٫', { inputLocale: 'fa-IR' }) // { status: 'incomplete' }
+```
+
+Register an application-defined `LocaleDefinition` with `createQuantityKit({ locales: [definition] })` and select its locale on that instance. The [Number Spelling guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/number-spelling.md) includes a complete registration example, decimal policies, limits, and error codes.
 
 ### Exact numbers
 
