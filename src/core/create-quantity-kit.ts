@@ -1,0 +1,121 @@
+import { isCanonicalUnitId } from '../registry/unit-id.js'
+import { QuantityKitConfigurationError } from './configuration-error.js'
+
+export type ExternalUnitId = string | number
+
+export interface QuantityKitOptions {
+  readonly locale?: string
+  readonly unitAliases?: readonly (readonly [
+    externalId: ExternalUnitId,
+    canonicalUnitId: string,
+  ])[]
+}
+
+export interface QuantityKit {
+  readonly locale: string
+  readonly getUnitAlias: (externalId: ExternalUnitId) => string | undefined
+}
+
+export function createQuantityKit(
+  options: QuantityKitOptions = {},
+): QuantityKit {
+  if (
+    typeof options !== 'object' ||
+    options === null ||
+    Array.isArray(options)
+  ) {
+    throw new QuantityKitConfigurationError(
+      'INVALID_OPTIONS',
+      'QuantityKit options must be an object with named settings.',
+    )
+  }
+
+  const locale = readLocale(
+    Object.prototype.hasOwnProperty.call(options, 'locale')
+      ? options.locale
+      : undefined,
+  )
+  const aliases = readUnitAliases(
+    Object.prototype.hasOwnProperty.call(options, 'unitAliases')
+      ? options.unitAliases
+      : undefined,
+  )
+
+  return Object.freeze({
+    locale,
+    getUnitAlias: (externalId: ExternalUnitId) => aliases.get(externalId),
+  })
+}
+
+function readLocale(value: unknown): string {
+  if (value === undefined) return 'en-US'
+
+  if (typeof value === 'string') {
+    try {
+      // A valid string input produces exactly one canonical locale identifier.
+      return Intl.getCanonicalLocales(value).join('')
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+    }
+  }
+
+  throw new QuantityKitConfigurationError(
+    'INVALID_LOCALE',
+    'Locale must be a valid Unicode locale identifier.',
+  )
+}
+
+function readUnitAliases(value: unknown): ReadonlyMap<ExternalUnitId, string> {
+  const aliases = new Map<ExternalUnitId, string>()
+  if (value === undefined) return aliases
+
+  if (!Array.isArray(value)) {
+    throw new QuantityKitConfigurationError(
+      'INVALID_UNIT_ALIASES',
+      'Unit aliases must be an array of pairs.',
+    )
+  }
+
+  const entries: readonly unknown[] = value
+  for (const [index, entry] of entries.entries()) {
+    if (!Array.isArray(entry) || entry.length !== 2) {
+      throw new QuantityKitConfigurationError(
+        'INVALID_UNIT_ALIAS',
+        `Unit alias at index ${index} must be a pair.`,
+      )
+    }
+
+    const [externalId, canonicalUnitId] = entry as readonly unknown[]
+    if (!isExternalUnitId(externalId)) {
+      throw new QuantityKitConfigurationError(
+        'INVALID_UNIT_ALIAS',
+        `Unit alias at index ${index} must have a non-blank string or safe integer as its external ID.`,
+      )
+    }
+    if (
+      typeof canonicalUnitId !== 'string' ||
+      !isCanonicalUnitId(canonicalUnitId)
+    ) {
+      throw new QuantityKitConfigurationError(
+        'INVALID_UNIT_ALIAS',
+        `Unit alias at index ${index} must point to a canonical unit ID.`,
+      )
+    }
+    if (aliases.has(externalId)) {
+      throw new QuantityKitConfigurationError(
+        'DUPLICATE_UNIT_ALIAS',
+        `Unit alias at index ${index} repeats an external ID.`,
+      )
+    }
+
+    aliases.set(externalId, canonicalUnitId)
+  }
+
+  return aliases
+}
+
+function isExternalUnitId(value: unknown): value is ExternalUnitId {
+  return typeof value === 'string'
+    ? value.trim().length > 0
+    : typeof value === 'number' && Number.isSafeInteger(value)
+}

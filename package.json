@@ -1,0 +1,63 @@
+{
+  "name": "@zarbinco/quantity-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A precision-first, framework-agnostic toolkit for unit conversion, number-to-words, and multilingual quantity formatting.",
+  "license": "UNLICENSED",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zarbinco/QuantityKit.git"
+  },
+  "homepage": "https://github.com/zarbinco/QuantityKit#readme",
+  "bugs": {
+    "url": "https://github.com/zarbinco/QuantityKit/issues"
+  },
+  "keywords": [
+    "units",
+    "conversion",
+    "number-to-words",
+    "formatting",
+    "localization",
+    "typescript"
+  ],
+  "engines": {
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "test": "vitest run",
+    "test:watch": "vitest --watch",
+    "test:coverage": "vitest run --coverage",
+    "test:distribution": "node scripts/check-distribution.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "lint:fix": "eslint . --fix --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:distribution"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "22.20.7",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "tsdown": "0.23.7",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2"
+  }
+}
