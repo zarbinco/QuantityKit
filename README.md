@@ -2,13 +2,47 @@
 
 **Convert. Format. Spell.**
 
-QuantityKit is a precision-first TypeScript toolkit for applications that need unit conversion, number-to-words, and multilingual quantity formatting. It is designed for workflows such as displaying measurements in a preferred unit, spelling invoice amounts, and mapping inventory codes to stable unit identifiers.
+QuantityKit is a precision-first TypeScript toolkit for exact numeric input and arithmetic. Its architecture also supports future workflows such as displaying measurements in a preferred unit, spelling invoice amounts, and formatting quantities in multiple languages.
 
-The core targets browsers and Node.js without framework or runtime package dependencies. Deterministic operations are designed to run locally. Conversions that depend on external facts, such as exchange rates or density, will take those values from the caller. The numeric design uses exact decimal input and rational arithmetic, with rounding applied at explicit boundaries.
+The core runs locally in modern browsers and Node.js without framework or runtime package dependencies. It represents exact values as immutable, JSON-compatible rationals and applies rounding at explicit boundaries.
 
 ## Current API
 
-The package is private. Its current API covers instance configuration, locale tag validation, and explicit unit aliases. Conversion, number-to-words, quantity formatting, locale data, unit catalogs, and the optional Alpine.js adapter are planned.
+The package is private. The package root exports exact numeric operations, instance configuration, locale tag validation, and explicit unit aliases. Unit and currency conversion, number-to-words, localized quantity formatting, catalogs, and framework adapters are planned.
+
+### Exact numbers
+
+```ts
+import {
+  addExact,
+  compareExact,
+  inspectNumericInput,
+  parseNumber,
+  roundExact,
+  toDecimalString,
+} from '@zarbinco/quantity-kit'
+
+parseNumber('1.25') // { numerator: '5', denominator: '4' }
+parseNumber('9007199254740993') // { numerator: '9007199254740993', denominator: '1' }
+parseNumber(9007199254740993n) // the same exact integer
+parseNumber('1/3') // { numerator: '1', denominator: '3' }
+parseNumber('۱٬۲۵۰٫۷۵', { locale: 'fa-IR' }) // { numerator: '5003', denominator: '4' }
+parseNumber('1,250.75', { locale: 'en-GB' }) // the same exact value
+
+toDecimalString(addExact('0.1', '0.2')) // '0.3'
+compareExact('1/3', '0.34') // -1
+
+const rounded = roundExact('1.005', { decimalPlaces: 2, mode: 'half-up' })
+toDecimalString(rounded.original) // '1.005'
+toDecimalString(rounded.value, { decimalPlaces: 2 }) // '1.01'
+rounded.changed // true
+
+inspectNumericInput('۱۲٫', { locale: 'fa-IR' }) // { status: 'incomplete' }
+```
+
+Use decimal strings for fractions written in decimal notation. A fractional JavaScript `number` may already carry binary floating-point approximation. The exact numeric API accepts only safe integers as `number` inputs. Input locale is an explicit parsing option, and decimal serialization returns canonical text. See the [Numeric Values guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/numeric-values.md) for all operations, grammar, errors, and limits.
+
+### Instance configuration
 
 ```ts
 import { createQuantityKit, isCanonicalUnitId } from '@zarbinco/quantity-kit'
@@ -30,9 +64,9 @@ isCanonicalUnitId('mass.kilogram') // true
 - `createQuantityKit(options?)` creates a frozen instance with its own alias mappings. The default locale is `en-US`.
 - `getUnitAlias(externalId)` returns the explicitly mapped identifier, or `undefined` if there is no mapping. String keys retain their case and whitespace, and numeric keys must be safe integers.
 - `isCanonicalUnitId(value)` checks the syntax of a unit identifier. Catalog membership is outside the scope of this check.
-- `QuantityKitConfigurationError` exposes a stable `code` for invalid instance options. See the [configuration and error contracts](docs/architecture.md#public-api-and-errors) for details.
+- `QuantityKitConfigurationError` exposes a stable `code` for invalid instance options. See the [configuration and error contracts](https://github.com/zarbinco/QuantityKit/blob/main/docs/architecture.md#public-api-and-errors) for details.
 
-Locale identifiers are validated and canonicalized using `Intl.getCanonicalLocales`. Passing an identifier configures a preference for future formatting and locale data.
+Locale identifiers are validated and canonicalized using `Intl.getCanonicalLocales`. This instance locale stores a preference for future formatting and locale data. Standalone numeric functions take their own input policy.
 
 ## Local development
 
@@ -58,4 +92,4 @@ npm run check
 | `npm run format:check`      | Verify repository formatting                                     |
 | `npm run check`             | Run format, lint, types, source tests, build, and package checks |
 
-See [Architecture](docs/architecture.md) for the design and [Contributing](CONTRIBUTING.md) for development conventions.
+See [Architecture](https://github.com/zarbinco/QuantityKit/blob/main/docs/architecture.md) for the design and [Contributing](https://github.com/zarbinco/QuantityKit/blob/main/CONTRIBUTING.md) for development conventions.
