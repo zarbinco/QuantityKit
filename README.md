@@ -183,6 +183,32 @@ isCanonicalUnitId('mass.kilogram') // true
 
 Locale identifiers are validated and canonicalized using `Intl.getCanonicalLocales`. This instance locale defaults the output language for spelling. Numeric and conversion input locales remain explicit.
 
+### Alpine.js and Livewire
+
+Install the adapter on the application's Alpine instance to expose reactive formatting through `$quantity`.
+
+```js
+import { createQuantityPlugin } from '@zarbinco/quantity-kit/alpine'
+
+Alpine.plugin(createQuantityPlugin({ kit, formatter }))
+```
+
+```html
+<div x-data="{ amount: '' }">
+  <label for="weight">Weight in grams</label>
+  <input id="weight" type="text" inputmode="decimal" x-model="amount" />
+  <output
+    lang="fa-IR"
+    dir="rtl"
+    x-text="$quantity.words(amount, 'g', { locale: 'fa-IR' })"
+  ></output>
+</div>
+```
+
+For Livewire 3 and 4, register on its bundled Alpine export before `Livewire.start()`. Ordinary `wire:model` can feed `$quantity.words($wire.amount, 'TOMAN')` with an explicitly selected toman profile. Local formatting runs in the browser. Form submission and server validation belong to the host application. [Alpine setup and API](https://github.com/zarbinco/QuantityKit/blob/main/docs/alpine.md) · [Livewire setup and verification](https://github.com/zarbinco/QuantityKit/blob/main/docs/livewire.md)
+
+Run `npm run playground` to experiment locally with quantities, precision, context, and structured results. [Playground guide](https://github.com/zarbinco/QuantityKit/blob/main/playground/README.md)
+
 ## Local development
 
 CI uses the latest patches of Node.js 22, 24, and 26. Use a current patch of one of those LTS releases with its bundled npm. The distribution uses ESM and targets ES2020. Browser consumers need native BigInt and `Intl.getCanonicalLocales` support.

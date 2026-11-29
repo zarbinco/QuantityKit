@@ -9,6 +9,10 @@ import {
   resolveUnit,
   toDecimalString,
 } from '@zarbinco/quantity-kit'
+import {
+  createQuantityPlugin,
+  QuantityKitAlpineError,
+} from '@zarbinco/quantity-kit/alpine'
 import { createCatalogRegistry } from '@zarbinco/quantity-kit/catalog'
 import { createStandardRegistry } from '@zarbinco/quantity-kit/catalog/all'
 import { areaCatalog } from '@zarbinco/quantity-kit/catalog/area'
@@ -179,6 +183,61 @@ assert.deepEqual(
   convert('1500', 'g', 'kg', { registry }).value,
 )
 assert.deepEqual(JSON.parse(JSON.stringify(exact)), exact)
+
+const names = new Map()
+let registrations = 0
+const alpine = {
+  magic(name, resolve) {
+    registrations++
+    names.set(name, resolve)
+  },
+}
+const alpineKit = createQuantityKit({
+  registry: legacy,
+  locale: 'fa-IR',
+  unitAliases: [[25, 'mass.kilogram']],
+})
+const alpineFormatter = createQuantityFormatter({ kit: alpineKit })
+const plugin = createQuantityPlugin({
+  kit: alpineKit,
+  formatter: alpineFormatter,
+})
+plugin(alpine)
+plugin(alpine)
+assert.equal(registrations, 1)
+const quantity = names.get('quantity')()
+assert.equal(quantity.words('2', 25), 'دو کیلوگرم')
+assert.equal(
+  quantity.words('10000', 'IRR', { mode: 'target', to: 'TOMAN' }),
+  'هزار تومان',
+)
+assert.equal(quantity.words('12.', 25), '')
+assert.deepEqual(quantity.inspect('12.', 25), { status: 'incomplete' })
+assert.deepEqual(
+  quantity.convert('1500', 'g', 25),
+  alpineKit.convert('1500', 'g', 25),
+)
+const alpineSplit = quantity.formatDetailed('1500', 'g', {
+  mode: 'mixed',
+  units: ['kg', 'g'],
+})
+assert.deepEqual(JSON.parse(JSON.stringify(alpineSplit)), alpineSplit)
+assert.ok(Object.isFrozen(quantity))
+createQuantityPlugin({ kit: createQuantityKit(), magicName: 'numberQuantity' })(
+  alpine,
+)
+const numbers = names.get('numberQuantity')()
+assert.equal(
+  numbers.spell('9007199254740993'),
+  numbers.inspectNumber('9007199254740993').result.text,
+)
+assert.throws(
+  () => numbers.words(1, 'g'),
+  (error) =>
+    error instanceof QuantityKitAlpineError &&
+    error.code === 'FORMATTER_REQUIRED',
+)
+assert.equal(typeof globalThis.document, 'undefined')
 
 const installed = JSON.parse(
   readFileSync(

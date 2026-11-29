@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f7f7f1" />
+    <meta
+      name="description"
+      content="Try exact unit conversion and localized quantity formatting with QuantityKit."
+    />
+    <title>Playground · QuantityKit</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Skip to the playground</a>
+    <header class="site-header">
+      <div class="frame masthead">
+        <a class="brand" href="./" aria-label="QuantityKit playground">
+          <span class="brand-mark" aria-hidden="true">Q</span>
+          QuantityKit
+        </a>
+        <a class="source-link" href="https://github.com/zarbinco/QuantityKit"
+          >Source on GitHub</a
+        >
+      </div>
+    </header>
+    <main
+      class="frame"
+      id="workspace"
+      tabindex="-1"
+      x-data="playground"
+      x-effect="refresh($quantity)"
+      x-cloak
+    >
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <h1 id="page-title">Quantity playground</h1>
+          <p>
+            Convert units, spell numbers, and inspect the exact values behind
+            each result.
+          </p>
+        </div>
+        <label class="preset-control" for="preset">
+          Example preset
+          <select
+            id="preset"
+            :value="preset"
+            @change="loadPreset($event.target.value)"
+          >
+            <template x-for="[id, label] in presets" :key="id">
+              <option
+                :value="id"
+                :selected="preset === id"
+                x-text="label"
+              ></option>
+            </template>
+          </select>
+        </label>
+      </section>
+
+      <div class="workbench">
+        <section
+          class="panel configuration"
+          aria-labelledby="configuration-heading"
+        >
+          <div class="panel-heading">
+            <h2 id="configuration-heading">Configuration</h2>
+          </div>
+          <fieldset class="operation">
+            <legend class="visually-hidden">Operation</legend>
+            <label
+              ><input
+                type="radio"
+                name="operation"
+                value="quantity"
+                x-model="state.operation"
+              />
+              <span>Format a quantity</span></label
+            >
+            <label
+              ><input
+                type="radio"
+                name="operation"
+                value="number"
+                x-model="state.operation"
+              />
+              <span>Spell a number</span></label
+            >
+          </fieldset>
+          <div class="fields">
+            <label for="value" class="wide"
+              >Input value
+              <input
+                id="value"
+                class="value-input"
+                type="text"
+                maxlength="8192"
+                autocomplete="off"
+                spellcheck="false"
+                dir="auto"
+                x-model="state.value"
+                placeholder="e.g. 1500, 1/2, or 1e75"
+              />
+            </label>
+            <div class="inline-result wide" :data-status="inspection.status">
+              <p
+                id="inline-result-text"
+                aria-hidden="true"
+                :lang="result?.locale ?? 'en'"
+                :dir="result ? direction : 'ltr'"
+                x-text="result?.numericText ?? result?.text ?? statusText"
+              ></p>
+              <a href="#result-heading">Inspect result</a>
+            </div>
+            <label for="input-locale"
+              >Input locale
+              <select id="input-locale" x-model="state.inputLocale">
+                <option value="">Canonical syntax</option>
+                <template x-for="[id, label] in locales" :key="id"
+                  ><option :value="id" x-text="label"></option
+                ></template>
+              </select>
+            </label>
+            <label for="output-locale"
+              >Output locale
+              <select id="output-locale" x-model="state.locale">
+                <template x-for="[id, label] in locales" :key="id"
+                  ><option :value="id" x-text="label"></option
+                ></template>
+              </select>
+            </label>
+          </div>
+
+          <template x-if="quantity">
+            <div class="configuration-section fields">
+              <label class="wide" for="unit-search"
+                >Search the unit catalog
+                <input
+                  id="unit-search"
+                  type="search"
+                  x-model="search"
+                  autocomplete="off"
+                  placeholder="Name, symbol, family, or canonical ID"
+                  aria-describedby="search-description"
+                />
+                <span
+                  id="search-description"
+                  class="hint"
+                  x-show="search"
+                  x-text="filteredCount ? `${filteredCount} selectable matches` : 'No units match this search.'"
+                ></span>
+              </label>
+              <label for="source-unit"
+                >Source unit
+                <select
+                  id="source-unit"
+                  x-model="state.sourceUnit"
+                  @change="chainPick = ''"
+                >
+                  <template x-if="outsideFilter(state.sourceUnit)">
+                    <option
+                      :value="state.sourceUnit"
+                      selected
+                      x-text="outsideFilter(state.sourceUnit).label"
+                    ></option>
+                  </template>
+                  <template x-for="family in families" :key="family.label">
+                    <optgroup :label="family.label">
+                      <template x-for="unit in family.units" :key="unit.id">
+                        <option
+                          :value="unit.id"
+                          :selected="state.sourceUnit === unit.id"
+                          x-text="unit.label"
+                        ></option>
+                      </template>
+                    </optgroup>
+                  </template>
+                </select>
+              </label>
+              <label for="mode"
+                >Unit selection
+                <select
+                  id="mode"
+                  :value="state.mode"
+                  @change="setMode($event.target.value)"
+                >
+                  <option value="preserve">Keep source unit</option>
+                  <option value="target">Convert to a target</option>
+                  <option value="auto">Select automatically</option>
+                  <option value="mixed">Use mixed units</option>
+                </select>
+              </label>
+
+              <template x-if="state.mode === 'target'">
+                <label class="wide" for="target-unit"
+                  >Destination unit
+                  <select id="target-unit" x-model="state.targetUnit">
+                    <template x-if="outsideFilter(state.targetUnit)">
+                      <option
+                        :value="state.targetUnit"
+                        selected
+                        x-text="outsideFilter(state.targetUnit).label"
+                      ></option>
+                    </template>
+                    <template x-for="family in families" :key="family.label">
+                      <optgroup :label="family.label">
+                        <template x-for="unit in family.units" :key="unit.id">
+                          <option
+                            :value="unit.id"
+                            :selected="state.targetUnit === unit.id"
+                            x-text="unit.label"
+                          ></option>
+                        </template>
+                      </optgroup>
+                    </template>
+                  </select>
+                </label>
+              </template>
+
+              <template x-if="state.mode === 'auto'">
+                <label class="wide" for="auto-preference"
+                  >Automatic unit preference
+                  <select id="auto-preference" x-model="state.preference">
+                    <option value="">Default for source family</option>
+                    <template
+                      x-for="preference in preferences"
+                      :key="preference"
+                      ><option :value="preference" x-text="preference"></option
+                    ></template>
+                  </select>
+                </label>
+              </template>
+
+              <template x-if="state.mode === 'mixed'">
+                <div class="wide fields mixed-controls">
+                  <label for="unit-chain" class="wide"
+                    >Mixed-unit chain
+                    <input
+                      id="unit-chain"
+                      type="text"
+                      x-model="state.chain"
+                      autocomplete="off"
+                      spellcheck="false"
+                      maxlength="2048"
+                      placeholder="e.g. mass.kilogram, mass.gram"
+                      :aria-invalid="inspection.field === 'unit-chain' ? 'true' : null"
+                      :aria-describedby="inspection.field === 'unit-chain' ? 'chain-description input-message' : 'chain-description'"
+                    />
+                    <span id="chain-description" class="hint"
+                      >Separate unit IDs with commas, largest first. Leave empty
+                      for the family default.</span
+                    >
+                  </label>
+                  <div class="append-unit wide">
+                    <label for="chain-unit"
+                      >Unit to append
+                      <select id="chain-unit" x-model="chainPick">
+                        <option value="">Choose from the source group</option>
+                        <template
+                          x-for="family in chainFamilies"
+                          :key="family.label"
+                        >
+                          <optgroup :label="family.label">
+                            <template
+                              x-for="unit in family.units"
+                              :key="unit.id"
+                              ><option
+                                :value="unit.id"
+                                x-text="unit.label"
+                              ></option
+                            ></template>
+                          </optgroup>
+                        </template>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      class="outline-button"
+                      :disabled="!chainPick"
+                      @click="addChainUnit"
+                    >
+                      Add unit
+                    </button>
+                  </div>
+                  <label class="check wide"
+                    ><input
+                      id="show-zero-parts"
+                      type="checkbox"
+                      x-model="state.showZeroParts"
+                    />
+                    Show zero components</label
+                  >
+                </div>
+              </template>
+
+              <template x-if="context === 'packaging'">
+                <fieldset class="context-box wide fields">
+                  <legend>Packaging context</legend>
+                  <label for="package-size" class="wide"
+                    >Pieces per carton
+                    <input
+                      id="package-size"
+                      type="text"
+                      inputmode="numeric"
+                      x-model="state.packageSize"
+                    />
+                  </label>
+                </fieldset>
+              </template>
+              <template x-if="context === 'exchange'">
+                <fieldset class="context-box wide fields">
+                  <legend>Exchange quote</legend>
+                  <label for="exchange-rate"
+                    >Euros per US dollar
+                    <input
+                      id="exchange-rate"
+                      type="text"
+                      x-model="state.exchangeRate"
+                    />
+                  </label>
+                  <label for="quote-date"
+                    >Quote date (optional)
+                    <input
+                      id="quote-date"
+                      type="date"
+                      x-model="state.quoteDate"
+                    />
+                  </label>
+                  <label for="quote-source" class="wide"
+                    >Quote source
+                    <input
+                      id="quote-source"
+                      type="text"
+                      x-model="state.quoteSource"
+                    />
+                  </label>
+                  <p class="hint wide">
+                    Supply a decimal or ratio. The playground marks the quote
+                    approximate.
+                  </p>
+                </fieldset>
+              </template>
+              <template x-if="context === 'density'">
+                <fieldset class="context-box wide fields">
+                  <legend>Material density</legend>
+                  <label for="density"
+                    >Density value
+                    <input
+                      id="density"
+                      type="text"
+                      inputmode="decimal"
+                      x-model="state.density"
+                    />
+                  </label>
+                  <label for="density-unit"
+                    >Density unit
+                    <select id="density-unit" x-model="state.densityUnit">
+                      <option value="density.kilogram-per-liter">kg/L</option>
+                      <option value="density.kilogram-per-cubic-meter">
+                        kg/m³
+                      </option>
+                      <option value="density.gram-per-cubic-centimeter">
+                        g/cm³
+                      </option>
+                    </select>
+                  </label>
+                  <p class="hint wide">
+                    The result depends on the density supplied here.
+                  </p>
+                </fieldset>
+              </template>
+
+              <label for="number-style"
+                >Number style
+                <select id="number-style" x-model="state.numberStyle">
+                  <option value="digits">Digits</option>
+                  <option value="words">Words</option>
+                  <option value="both">Digits and words</option>
+                  <option value="compact" :disabled="state.mode === 'mixed'">
+                    Compact
+                  </option>
+                </select>
+              </label>
+              <label for="unit-display"
+                >Unit display
+                <select id="unit-display" x-model="state.unitDisplay">
+                  <option value="long">Long name</option>
+                  <option value="short">Short name</option>
+                  <option value="symbol">Symbol</option>
+                </select>
+              </label>
+            </div>
+          </template>
+
+          <details class="advanced" id="advanced-options">
+            <summary>Precision and presentation</summary>
+            <div class="fields advanced-fields">
+              <label for="decimal-places"
+                >Decimal places
+                <input
+                  id="decimal-places"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="4"
+                  x-model="state.decimalPlaces"
+                  placeholder="Exact precision"
+                  :aria-invalid="inspection.field === 'decimal-places' ? 'true' : null"
+                  :aria-describedby="inspection.field === 'decimal-places' ? 'input-message' : null"
+                />
+              </label>
+              <label x-show="state.decimalPlaces !== ''" for="rounding-mode"
+                >Rounding mode
+                <select id="rounding-mode" x-model="state.roundingMode">
+                  <option value="">Require an exact fit</option>
+                  <option value="half-even">Half to even</option>
+                  <option value="half-up">Half up</option>
+                  <option value="half-down">Half down</option>
+                  <option value="toward-zero">Toward zero</option>
+                  <option value="away-from-zero">Away from zero</option>
+                  <option value="floor">Floor</option>
+                  <option value="ceil">Ceiling</option>
+                </select>
+              </label>
+              <label x-show="state.decimalPlaces === ''" for="trailing-zeros"
+                >Trailing zeros
+                <select id="trailing-zeros" x-model="state.trailingZeros">
+                  <option value="trim">Trim</option>
+                  <option value="preserve">Preserve input zeros</option>
+                </select>
+              </label>
+              <label x-show="words" for="decimal-style"
+                >Fraction wording
+                <select id="decimal-style" x-model="state.decimalStyle">
+                  <option value="digits">Spell individual digits</option>
+                  <option value="place-value">Use place value</option>
+                  <option value="natural">Natural fractions</option>
+                </select>
+              </label>
+              <label x-show="words" for="large-number-policy"
+                >Large number wording
+                <select
+                  id="large-number-policy"
+                  x-model="state.largeNumberPolicy"
+                >
+                  <option value="error">Require a named scale</option>
+                  <option value="power-sum">Use powers of ten</option>
+                </select>
+              </label>
+              <label x-show="digits" for="numbering-system"
+                >Numbering system
+                <select id="numbering-system" x-model="state.numberingSystem">
+                  <option value="locale">Locale default</option>
+                  <option value="latn">Latin (123)</option>
+                  <option value="arabext">Persian (۱۲۳)</option>
+                  <option value="arab">Arabic-Indic (١٢٣)</option>
+                </select>
+              </label>
+              <label x-show="digits && !compact" for="fraction-display"
+                >Numeric fractions
+                <select id="fraction-display" x-model="state.fractionDisplay">
+                  <option value="decimal">Decimal</option>
+                  <option value="ratio">Ratio</option>
+                </select>
+              </label>
+              <label x-show="compact" for="compact-overflow"
+                >Beyond named compact scales
+                <select id="compact-overflow" x-model="state.compactOverflow">
+                  <option value="standard">Use ordinary digits</option>
+                  <option value="error">Report an error</option>
+                </select>
+              </label>
+              <label class="check wide" x-show="digits"
+                ><input
+                  id="grouping"
+                  type="checkbox"
+                  x-model="state.grouping"
+                />
+                Group thousands</label
+              >
+            </div>
+          </details>
+        </section>
+
+        <div class="result-column">
+          <section class="panel result" aria-labelledby="result-heading">
+            <div class="panel-heading result-heading">
+              <h2 id="result-heading" tabindex="-1">Result</h2>
+              <span
+                id="input-status"
+                class="status"
+                :data-status="inspection.status"
+                role="status"
+                x-text="statusText"
+              ></span>
+            </div>
+            <div class="result-body" aria-live="polite" aria-atomic="true">
+              <template x-if="result">
+                <div :lang="result.locale" :dir="direction">
+                  <p
+                    id="display-text"
+                    class="display-text"
+                    x-text="result.numericText ?? result.text"
+                  ></p>
+                  <p
+                    id="written-text"
+                    class="written-text"
+                    x-show="result.numericText && result.writtenText"
+                    x-text="result.writtenText"
+                  ></p>
+                </div>
+              </template>
+              <template x-if="!result">
+                <div class="blank-result">
+                  <p id="input-message" x-text="statusDescription"></p>
+                  <code
+                    x-show="inspection.code"
+                    x-text="inspection.code"
+                  ></code>
+                </div>
+              </template>
+            </div>
+
+            <template x-if="result">
+              <div class="inspection" id="inspection">
+                <h3>Exact values</h3>
+                <dl class="exact-values">
+                  <template x-for="[label, value] in exactRows" :key="label">
+                    <div>
+                      <dt x-text="label"></dt>
+                      <dd
+                        :data-exact="label.toLowerCase()"
+                        x-text="exact(value)"
+                      ></dd>
+                    </div>
+                  </template>
+                </dl>
+                <dl class="result-meta">
+                  <div x-show="result.conversion">
+                    <dt>Conversion</dt>
+                    <dd
+                      id="conversion-exactness"
+                      x-text="result.conversion?.exactness"
+                    ></dd>
+                  </div>
+                  <div>
+                    <dt>Rounding</dt>
+                    <dd
+                      id="rounding-status"
+                      x-text="(result.changedByRounding ?? result.changed) ? 'Value rounded' : 'Value unchanged'"
+                    ></dd>
+                  </div>
+                </dl>
+                <template x-if="result.conversion">
+                  <div class="components">
+                    <h3>Resolved units</h3>
+                    <p class="unit-path">
+                      <code x-text="result.conversion.from"></code
+                      ><span aria-hidden="true">→</span
+                      ><span class="visually-hidden"> to </span
+                      ><code x-text="result.conversion.to"></code>
+                    </p>
+                    <h3>Displayed components</h3>
+                    <ul id="display-parts" class="part-list">
+                      <template
+                        x-for="part in result.displayParts"
+                        :key="part.unit"
+                      >
+                        <li>
+                          <bdi :lang="result.locale" x-text="part.text"></bdi
+                          ><code x-text="part.unit"></code
+                          ><code x-text="exact(part.value)"></code>
+                        </li>
+                      </template>
+                    </ul>
+                  </div>
+                </template>
+                <details class="result-json" id="result-json">
+                  <summary>Structured result</summary>
+                  <pre><code x-text="JSON.stringify(result, null, 2)"></code></pre>
+                </details>
+              </div>
+            </template>
+          </section>
+
+          <section class="panel code-panel" aria-labelledby="example-heading">
+            <div class="panel-heading example-heading">
+              <h2 id="example-heading">API example</h2>
+              <button
+                type="button"
+                id="copy-example"
+                class="outline-button"
+                @click="copyExample"
+              >
+                Copy code
+              </button>
+            </div>
+            <pre
+              class="example-source"
+            ><code id="api-example" x-ref="example" x-text="code"></code></pre>
+            <p
+              class="copy-status"
+              role="status"
+              x-show="copyStatus"
+              x-text="copyStatus"
+            ></p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

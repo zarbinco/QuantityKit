@@ -37,6 +37,10 @@
       "types": "./dist/formatting/index.d.ts",
       "import": "./dist/formatting/index.js"
     },
+    "./alpine": {
+      "types": "./dist/adapters/alpine/index.d.ts",
+      "import": "./dist/adapters/alpine/index.js"
+    },
     "./catalog": {
       "types": "./dist/catalog/index.d.ts",
       "import": "./dist/catalog/index.js"
@@ -148,6 +152,14 @@
     "test:coverage": "vitest run --coverage",
     "test:distribution": "node scripts/check-distribution.mjs",
     "test:browser-bundles": "node scripts/check-browser-bundles.mjs",
+    "test:alpine": "vitest run tests/alpine",
+    "test:alpine-browser": "node scripts/check-alpine-browser.mjs",
+    "test:livewire3": "node scripts/check-livewire.mjs 3",
+    "test:livewire4": "node scripts/check-livewire.mjs 4",
+    "test:playground": "node scripts/check-playground.mjs",
+    "benchmark:alpine": "node scripts/check-alpine-browser.mjs --benchmark",
+    "build:playground": "npm run build && node scripts/build-playground.mjs",
+    "playground": "npm run build && node scripts/build-playground.mjs --serve",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",
@@ -156,9 +168,11 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:distribution"
   },
   "devDependencies": {
+    "@alpinejs/csp": "3.17.5",
     "@eslint/js": "10.0.1",
     "@types/node": "22.20.7",
     "@vitest/coverage-v8": "5.1.2",
+    "alpinejs": "3.17.5",
     "eslint": "10.16.0",
     "prettier": "3.10.1",
     "tsdown": "0.23.7",

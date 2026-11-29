@@ -41,6 +41,16 @@ import type {
   TrailingZeroPolicy,
 } from '@zarbinco/quantity-kit'
 import {
+  createQuantityPlugin,
+  QuantityKitAlpineError,
+  type AlpineErrorCode,
+  type AlpineMagicHost,
+  type QuantityMagic,
+  type QuantityPlugin,
+  type QuantityPluginOptions,
+  type QuantityStyleOptions,
+} from '@zarbinco/quantity-kit/alpine'
+import {
   createCatalogRegistry,
   type CatalogRegistryOptions,
   type UnitCatalog,
@@ -191,6 +201,62 @@ if (
   toDecimalString(customQuantity.displayed) !== '1.5'
 ) {
   throw new Error('The formatter did not accept a packed custom localizer.')
+}
+
+const magicResolvers = new Map<string, () => QuantityMagic>()
+const alpine: AlpineMagicHost = {
+  magic(name, resolve) {
+    magicResolvers.set(name, resolve)
+  },
+}
+const alpineKit = createQuantityKit({
+  locale: 'fa-IR',
+  registry: legacyRegistry,
+  unitAliases: [[25, 'mass.kilogram']],
+})
+const alpineSettings: QuantityPluginOptions = {
+  kit: alpineKit,
+  formatter: createQuantityFormatter({ kit: alpineKit }),
+}
+const alpinePlugin: QuantityPlugin = createQuantityPlugin(alpineSettings)
+alpinePlugin(alpine)
+const quantityMagic = magicResolvers.get('quantity')?.()
+const styles: QuantityStyleOptions<'words'> = { numberStyle: 'words' }
+if (
+  quantityMagic === undefined ||
+  quantityMagic.words('2', 25, styles) !== 'دو کیلوگرم' ||
+  quantityMagic.words('10000', 'IRR', { mode: 'target', to: 'TOMAN' }) !==
+    'هزار تومان' ||
+  quantityMagic.inspect('۱۲٫', 'g', { inputLocale: 'fa-IR' }).status !==
+    'incomplete' ||
+  quantityMagic.convert('1500', 'g', 25).value.numerator !== '3' ||
+  quantityMagic.formatDetailed('1500', 'g', mixedOptions).text !== mixed.text
+) {
+  throw new Error(
+    'The packed Alpine adapter did not preserve cross-entry quantity behavior.',
+  )
+}
+createQuantityPlugin({ kit: createQuantityKit(), magicName: 'numbers' })(alpine)
+const numbersMagic = magicResolvers.get('numbers')!()
+if (
+  numbersMagic.spell('1.5', { decimalStyle: 'natural' }) !== 'one and a half'
+) {
+  throw new Error(
+    'The packed number-only Alpine adapter did not spell independently.',
+  )
+}
+const alpineErrorCode: AlpineErrorCode = 'FORMATTER_REQUIRED'
+try {
+  numbersMagic.format('1', 'g')
+  throw new Error(
+    'Missing Alpine formatter configuration unexpectedly succeeded.',
+  )
+} catch (error) {
+  if (
+    !(error instanceof QuantityKitAlpineError) ||
+    error.code !== alpineErrorCode
+  )
+    throw error
 }
 
 const publicExports = [
@@ -580,7 +646,9 @@ for (const subpath of [
   'registry',
   'units',
   'formatting/index.js',
-  'alpine',
+  'alpine/plugin.js',
+  'adapters/alpine/index.js',
+  'dist/adapters/alpine/project.js',
 ]) {
   try {
     await import(`@zarbinco/quantity-kit/${subpath}`)

@@ -15,7 +15,7 @@ import type {
   ResolvedFormatOptions,
 } from './types.js'
 
-const optionKeys = [
+export const optionKeys = [
   'mode',
   'to',
   'units',

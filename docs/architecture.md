@@ -17,6 +17,7 @@ The package provides an exact numeric engine, immutable unit registries and conv
 | `src/locales/`                 | Built-in language rules, exact cardinal plural categories, locale resolution, and custom definitions. |
 | `src/spelling/`                | Validation, exact display precision, text assembly, and structured results.                           |
 | `src/formatting/`              | Unit selection, decomposition, number rendering, and assembly of text and structured parts.           |
+| `src/adapters/alpine/`         | Host magic registration, bounded reactive input projection, and delegation to existing APIs.          |
 
 Numeric primitives are independent of language, presentation, and unit definitions. Spelling consumes numeric values and locale definitions. Registry and conversion code depend on numeric primitives and canonical identifiers. Reference definitions provide data to the registry and conversion engine. The optional formatter coordinates numeric, registry, conversion, and locale capabilities through the same validated instances and representations.
 
@@ -116,31 +117,10 @@ Configuration violations use stable, machine-readable `QuantityKitConfigurationE
 | `INVALID_UNIT_ALIAS`     | An entry is malformed or contains an invalid identifier.              |
 | `DUPLICATE_UNIT_ALIAS`   | An external identifier appears more than once in the list.            |
 
-## Proposed Alpine and Livewire integration
+## Alpine and Livewire
 
-An optional `@zarbinco/quantity-kit/alpine` entry point would register a `$quantity` magic property with the host's Alpine instance and use that application's QuantityKit configuration. Standalone Alpine and Livewire 3 and 4 would share the same adapter. The adapter would compute display text as local state changes and keep network activity, styling, and DOM behavior under the host framework's control. With Livewire, use the Alpine instance already provided by the application and read values through `$wire`. [Alpine extension API](https://alpinejs.dev/advanced/extending) and [Livewire 3](https://livewire.laravel.com/docs/3.x/alpine) and [Livewire 4](https://livewire.laravel.com/docs/4.x/alpine) integration guides.
+The optional `@zarbinco/quantity-kit/alpine` entry registers an immutable magic object on the application-supplied Alpine host. The plugin accepts the existing kit and, for formatting, the existing formatter. Core arithmetic, spelling, conversion, catalog, and formatting modules remain independent of the adapter.
 
-The following examples illustrate the proposed entry point and template behavior.
+The adapter projects supported reactive data arguments through bounded ordinary property reads so Alpine can track changes. It delegates validation and exact calculations to the existing operations. Interactive methods map non-valid inspection results to blank text. Strict methods return their existing exact result types. The host controls component initialization, text binding, network synchronization, and DOM lifecycle. Livewire uses the same plugin on its bundled Alpine instance and passes component state through `$wire`. [Alpine integration](alpine.md) · [Livewire integration](livewire.md)
 
-```js
-import QuantityKit from '@zarbinco/quantity-kit/alpine'
-
-Alpine.plugin(QuantityKit)
-```
-
-```html
-<span x-text="$quantity.words(amount, 'TOMAN')"></span>
-```
-
-```html
-<div x-data>
-  <input type="text" wire:model="amount" />
-  <span x-text="$quantity.words($wire.amount, 'TOMAN')"></span>
-</div>
-```
-
-```html
-<span x-text="$quantity.words($wire.amount, $wire.unit_id)"></span>
-```
-
-`TOMAN` would be an application-defined alias. A locally edited value would update the preview immediately. Livewire's own binding options govern when server synchronization occurs. The adapter would rely on the host's normal text binding and leave the DOM outside those bindings untouched.
+The playground bundles public QuantityKit entries and standalone Alpine into local static assets. Its controls and test fixtures live outside the shipped library files. [Playground guide](../playground/README.md)

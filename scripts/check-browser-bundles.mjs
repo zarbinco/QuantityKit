@@ -39,7 +39,8 @@ const marker = {
   spelling: /vigintillion/u,
   registry: /INVALID_REGISTRY/u,
   conversion: /MISSING_CONVERSION_CONTEXT/u,
-  formatting: /QuantityKitFormattingError/u,
+  formatting: /MISSING_DISPLAY_PREFERENCE/u,
+  adapter: /DUPLICATE_MAGIC_NAME/u,
   mass: /mass\.metric-carat/u,
   length: /length\.fathom/u,
   volume: /volume\.imperial-fluid-ounce/u,
@@ -65,9 +66,25 @@ function importFrom(names, path) {
 }
 
 const standardFormatter = importFrom(['createQuantityFormatter'], '/formatting')
+const customFormatter = importFrom(
+  ['createCustomQuantityFormatter'],
+  '/formatting',
+)
 const catalogRegistry = importFrom(['createCatalogRegistry'], '/catalog')
 const massCatalog = importFrom(['massCatalog'], '/catalog/mass')
+const adapter =
+  importFrom(['createQuantityKit'], '') +
+  importFrom(['createQuantityPlugin'], '/alpine') +
+  `
+function registerQuantity(kit, formatter) {
+  let quantity
+  const plugin = createQuantityPlugin(formatter === undefined ? { kit } : { kit, formatter })
+  plugin({ magic(_name, resolve) { quantity = resolve() } })
+  return quantity
+}
+`
 const formattingFeatures = ['spelling', 'registry', 'conversion', 'formatting']
+const adapterFeatures = ['adapter', ...formattingFeatures]
 const standardNameFeatures = ['names', 'persianNames']
 const selectedCurrencyFeatures = [
   'currencyMetadata',
@@ -244,7 +261,7 @@ export const format = (value) => formatter.formatQuantity(value, 's', { mode: 'm
   {
     name: 'N. Formatting with mass catalog and custom localizer',
     code:
-      importFrom(['createCustomQuantityFormatter'], '/formatting') +
+      customFormatter +
       catalogRegistry +
       massCatalog +
       `
@@ -277,6 +294,102 @@ export const format = (value, unit, options) => formatter.formatQuantity(value, 
 `,
     required: [
       ...formattingFeatures,
+      ...standardNameFeatures,
+      'currencyMetadata',
+      'namedCurrencyDefinitions',
+      ...physicalDefinitions,
+    ],
+    excluded: [],
+  },
+  {
+    name: 'P. Number-only Alpine adapter',
+    code:
+      adapter +
+      `
+const quantity = registerQuantity(createQuantityKit({ locale: 'fa-IR' }))
+export const spell = (input, options) => quantity.spell(input, options)
+`,
+    required: ['adapter', 'spelling', 'registry', 'conversion'],
+    excluded: excludesUnless('adapter', 'spelling', 'registry', 'conversion'),
+  },
+  {
+    name: 'Q. Alpine adapter with custom registry and localizer',
+    code:
+      adapter +
+      importFrom(['createUnitRegistry'], '') +
+      customFormatter +
+      `
+const registry = createUnitRegistry({
+  quantityKinds: [{ id: 'inventory', dimension: {} }],
+  groups: [{ id: 'inventory', quantityKind: 'inventory', referenceUnit: 'inventory.parcel' }],
+  units: [{ id: 'inventory.parcel', quantityKind: 'inventory', group: 'inventory', model: { type: 'multiplicative', factor: 1 }, exactness: 'exact' }],
+})
+const kit = createQuantityKit({ registry })
+const formatter = createCustomQuantityFormatter({
+  kit,
+  unitLocalizer: {
+    getUnitLocalization: () => undefined,
+    getUnitName: () => 'parcels',
+  },
+})
+const quantity = registerQuantity(kit, formatter)
+export const format = (value) => quantity.words(value, 'inventory.parcel')
+`,
+    required: adapterFeatures,
+    excluded: excludesUnless(...adapterFeatures, 'names'),
+  },
+  {
+    name: 'R. Alpine adapter with mass formatting',
+    code:
+      adapter +
+      standardFormatter +
+      catalogRegistry +
+      massCatalog +
+      `
+const registry = createCatalogRegistry({ catalogs: [massCatalog] })
+const kit = createQuantityKit({ registry })
+const quantity = registerQuantity(kit, createQuantityFormatter({ kit }))
+export const format = (value) => quantity.words(value, 'g', { mode: 'target', to: 'kg' })
+`,
+    required: [...adapterFeatures, ...standardNameFeatures, 'massDefinitions'],
+    excluded: [
+      ...selectedCurrencyFeatures,
+      ...physicalDefinitions.filter((feature) => feature !== 'massDefinitions'),
+    ],
+  },
+  {
+    name: 'S. Alpine adapter with selected currency formatting',
+    code:
+      adapter +
+      standardFormatter +
+      catalogRegistry +
+      importFrom(['createCurrencyCatalog'], '/catalog/currency') +
+      `
+const registry = createCatalogRegistry({ catalogs: [createCurrencyCatalog(['USD', 'EUR'])] })
+const kit = createQuantityKit({ registry })
+const quantity = registerQuantity(kit, createQuantityFormatter({ kit }))
+export const format = (value) => quantity.words(value, 'USD', { mode: 'mixed', units: ['USD', 'currency.usd-cent'] })
+`,
+    required: [
+      ...adapterFeatures,
+      ...standardNameFeatures,
+      ...selectedCurrencyFeatures,
+    ],
+    excluded: physicalDefinitions,
+  },
+  {
+    name: 'T. Alpine adapter with complete standard catalog',
+    code:
+      adapter +
+      standardFormatter +
+      importFrom(['createStandardRegistry'], '/catalog/all') +
+      `
+const kit = createQuantityKit({ registry: createStandardRegistry() })
+const quantity = registerQuantity(kit, createQuantityFormatter({ kit }))
+export const format = (value, unit, options) => quantity.format(value, unit, options)
+`,
+    required: [
+      ...adapterFeatures,
       ...standardNameFeatures,
       'currencyMetadata',
       'namedCurrencyDefinitions',
@@ -326,6 +439,18 @@ try {
           [],
           `${variant.name} has external dynamic imports.`,
         )
+        assert.doesNotMatch(
+          artifact.code,
+          /Alpine Warning|alpine:init|alpine:initialized/u,
+          `${variant.name} should leave the Alpine runtime to its host.`,
+        )
+        if (!variant.required.includes('adapter')) {
+          assert.doesNotMatch(
+            artifact.code,
+            marker.adapter,
+            `${variant.name} should eliminate the Alpine adapter.`,
+          )
+        }
         for (const feature of variant.required) {
           assert.match(
             artifact.code,

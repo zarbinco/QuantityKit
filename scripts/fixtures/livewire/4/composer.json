@@ -1,0 +1,14 @@
+{
+  "name": "zarbinco/quantitykit-livewire-fixture",
+  "type": "project",
+  "require": {
+    "php": "^8.3",
+    "laravel/framework": "13.44.1",
+    "livewire/livewire": "4.4.10"
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "app/"
+    }
+  }
+}

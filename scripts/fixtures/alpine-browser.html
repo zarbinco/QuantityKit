@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>QuantityKit Alpine verification</title>
+    <script type="module" src="/main.js"></script>
+  </head>
+  <body x-data="quantityForm">
+    <label for="value">Amount</label>
+    <input id="value" type="text" inputmode="decimal" x-model="state.amount" />
+    <output
+      id="output"
+      x-text="$quantity.format(state.amount, state.unit, state.settings)"
+    ></output>
+    <output
+      id="status"
+      x-text="$quantity.inspect(state.amount, state.unit, state.settings).status"
+    ></output>
+    <output
+      id="exact"
+      x-text="$quantity.digits(state.exact, state.code, { locale: 'en-US' })"
+    ></output>
+    <output
+      id="package"
+      x-text="$quantity.format('3', 'packaging.browser-carton', state.packaging)"
+    ></output>
+    <output
+      id="aliases"
+      x-text="$quantity.digits('2', 25, { locale: 'en-US' }) + ' / ' + $quantity.digits('2', '25', { locale: 'en-US' })"
+    ></output>
+    <output
+      id="spelling"
+      x-text="$numbers.spell(state.spell, { locale: 'fa-IR' })"
+    ></output>
+    <label for="second">Independent value</label>
+    <input id="second" type="text" inputmode="decimal" x-model="state.second" />
+    <output
+      id="secondary"
+      x-text="$quantity.digits(state.second, 'L', { locale: 'en-GB' })"
+    ></output>
+    <output id="benchmark-plain" x-text="state.plain" hidden></output>
+    <template x-if="state.show">
+      <section x-data id="conditional">
+        <ol>
+          <template x-for="row in state.rows" :key="row.id">
+            <li :data-row="row.id">
+              <label
+                >Row amount <input type="text" x-model="row.amount"
+              /></label>
+              <output
+                x-text="$quantity.words(row.amount, row.unit, { locale: row.locale })"
+              ></output>
+            </li>
+          </template>
+        </ol>
+      </section>
+    </template>
+  </body>
+</html>
