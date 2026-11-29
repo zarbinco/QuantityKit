@@ -1,4 +1,5 @@
 coverage/
 dist/
 .playground/
+/.bundle-report/
 package-lock.json

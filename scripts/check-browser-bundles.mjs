@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import {
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   realpathSync,
@@ -10,12 +11,24 @@ import {
 } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
+import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { renderBundleSizeSvg, serializeBundleReport } from './bundle-report.mjs'
 
 const packageName = '@zarbinco/quantity-kit'
+const target = 'es2020'
+const buildDescription = `browser ${target.toUpperCase()} ESM without sourcemaps`
+const { values } = parseArgs({
+  options: { 'report-dir': { type: 'string' } },
+})
+const reportDirectory = values['report-dir']
+assert.ok(
+  reportDirectory === undefined || reportDirectory.trim() !== '',
+  'Provide a directory for --report-dir.',
+)
 const npmCli = process.env.npm_execpath
 assert.ok(npmCli, 'Run this script with npm run test:browser-bundles.')
 // Use the same locked Rolldown version as the library build.
@@ -30,6 +43,7 @@ const { version: bundlerVersion } = JSON.parse(
 )
 
 const repository = fileURLToPath(new URL('../', import.meta.url))
+const sourceCommit = reportDirectory === undefined ? null : readSourceCommit()
 const temporaryRoot = realpathSync(tmpdir())
 const consumer = mkdtempSync(
   join(temporaryRoot, 'quantitykit-browser-bundles-'),
@@ -105,36 +119,46 @@ function excludesUnless(...required) {
 
 const variants = [
   {
+    id: 'digit-normalization',
+    label: 'Digit normalization',
     name: 'A. normalizeDigits',
     code: reexport(['normalizeDigits']),
     required: [],
     excluded: excludesUnless(),
   },
   {
+    id: 'exact-arithmetic',
+    label: 'Exact arithmetic',
     name: 'B. addExact',
     code: reexport(['addExact']),
     required: [],
     excluded: excludesUnless(),
   },
   {
+    id: 'number-spelling',
+    label: 'Number-to-words',
     name: 'C. spellNumber',
     code: reexport(['spellNumber']),
     required: ['spelling'],
     excluded: excludesUnless('spelling'),
   },
   {
+    id: 'registry-conversion',
+    label: 'Registry and unit conversion',
     name: 'D. Registry and conversion',
     code: reexport(['createUnitRegistry', 'convert']),
     required: ['registry', 'conversion'],
     excluded: excludesUnless('registry', 'conversion'),
   },
   {
+    id: 'mass-catalog',
     name: 'E. Mass catalog',
     code: reexport(['massCatalog'], '/catalog/mass'),
     required: ['mass', 'massDefinitions'],
     excluded: excludesUnless('mass', 'massDefinitions'),
   },
   {
+    id: 'currency-metadata',
     name: 'F. Currency metadata',
     code: reexport(
       ['currencyMetadata', 'getCurrencyMetadata'],
@@ -144,12 +168,14 @@ const variants = [
     excluded: excludesUnless('currencyMetadata'),
   },
   {
+    id: 'selected-currencies',
     name: 'G. Selected ordinary currencies',
     code: `import { createCurrencyCatalog } from '${packageName}/catalog/currency'\nexport const selected = createCurrencyCatalog(['USD', 'EUR', 'JPY'])\n`,
     required: selectedCurrencyFeatures,
     excluded: excludesUnless(...selectedCurrencyFeatures),
   },
   {
+    id: 'unit-localization',
     name: 'H. Unit localization',
     code: reexport(
       ['getUnitLocalization', 'getUnitName'],
@@ -167,6 +193,7 @@ const variants = [
     ],
   },
   {
+    id: 'mass-length-volume-catalogs',
     name: 'I. Mass, length, and volume catalogs',
     code:
       reexport(['massCatalog'], '/catalog/mass') +
@@ -181,6 +208,7 @@ const variants = [
     ),
   },
   {
+    id: 'standard-catalog',
     name: 'J. Complete standard catalog',
     code: reexport(
       ['standardCatalogs', 'createStandardRegistry'],
@@ -199,6 +227,7 @@ const variants = [
     excluded: ['spelling', 'conversion', 'formatting', ...standardNameFeatures],
   },
   {
+    id: 'formatting-mass',
     name: 'K. Formatting with mass catalog',
     code:
       standardFormatter +
@@ -219,6 +248,7 @@ export const format = (value) => formatter.formatQuantity(value, 'g', { mode: 't
     ],
   },
   {
+    id: 'formatting-selected-currencies',
     name: 'L. Formatting with selected currencies',
     code:
       standardFormatter +
@@ -237,6 +267,7 @@ export const format = (value) => formatter.formatQuantity(value, 'USD', { mode: 
     excluded: physicalDefinitions,
   },
   {
+    id: 'formatting-mixed-duration',
     name: 'M. Mixed-unit formatting with duration catalog',
     code:
       standardFormatter +
@@ -259,6 +290,7 @@ export const format = (value) => formatter.formatQuantity(value, 's', { mode: 'm
     ],
   },
   {
+    id: 'formatting-custom-localizer',
     name: 'N. Formatting with mass catalog and custom localizer',
     code:
       customFormatter +
@@ -284,6 +316,7 @@ export const format = (value) => formatter.formatQuantity(value, 'g', { mode: 't
     ),
   },
   {
+    id: 'formatting-standard',
     name: 'O. Formatting with complete standard catalog',
     code:
       standardFormatter +
@@ -302,6 +335,8 @@ export const format = (value, unit, options) => formatter.formatQuantity(value, 
     excluded: [],
   },
   {
+    id: 'alpine-number-only',
+    label: 'Alpine number-only integration',
     name: 'P. Number-only Alpine adapter',
     code:
       adapter +
@@ -313,6 +348,7 @@ export const spell = (input, options) => quantity.spell(input, options)
     excluded: excludesUnless('adapter', 'spelling', 'registry', 'conversion'),
   },
   {
+    id: 'alpine-custom-registry-localizer',
     name: 'Q. Alpine adapter with custom registry and localizer',
     code:
       adapter +
@@ -339,6 +375,8 @@ export const format = (value) => quantity.words(value, 'inventory.parcel')
     excluded: excludesUnless(...adapterFeatures, 'names'),
   },
   {
+    id: 'alpine-mass',
+    label: 'Alpine with mass formatting',
     name: 'R. Alpine adapter with mass formatting',
     code:
       adapter +
@@ -358,6 +396,7 @@ export const format = (value) => quantity.words(value, 'g', { mode: 'target', to
     ],
   },
   {
+    id: 'alpine-selected-currencies',
     name: 'S. Alpine adapter with selected currency formatting',
     code:
       adapter +
@@ -378,6 +417,8 @@ export const format = (value) => quantity.words(value, 'USD', { mode: 'mixed', u
     excluded: physicalDefinitions,
   },
   {
+    id: 'alpine-standard',
+    label: 'Alpine with the complete standard catalog',
     name: 'T. Alpine adapter with complete standard catalog',
     code:
       adapter +
@@ -399,10 +440,12 @@ export const format = (value, unit, options) => quantity.format(value, unit, opt
   },
 ]
 
+const measurements = []
+let archive
 try {
-  const archive = installPackedPackage()
+  archive = installPackedPackage()
   process.stdout.write(
-    `Rolldown ${bundlerVersion}, Node ${process.version}, browser ES2020 ESM without sourcemaps\n` +
+    `Rolldown ${bundlerVersion}, Node ${process.version}, ${buildDescription}\n` +
       `Tarball ${archive.size} packed / ${archive.unpackedSize} unpacked bytes, SHA-1 ${archive.shasum}\n\n` +
       'Entry\tRaw bytes\tRaw gzip bytes\tMinified bytes\tMinified gzip bytes\n',
   )
@@ -413,7 +456,7 @@ try {
     const bundle = await rolldown({
       input: entry,
       platform: 'browser',
-      transform: { target: 'es2020' },
+      transform: { target },
       onwarn: (warning) => {
         throw new Error(warning.message)
       },
@@ -471,6 +514,15 @@ try {
         )
       }
       process.stdout.write(`${variant.name}\t${sizes.join('\t')}\n`)
+      const [rawBytes, rawGzipBytes, minifiedBytes, minifiedGzipBytes] = sizes
+      measurements.push({
+        id: variant.id,
+        label: variant.label ?? variant.name.replace(/^[A-Z]\. /u, ''),
+        rawBytes,
+        rawGzipBytes,
+        minifiedBytes,
+        minifiedGzipBytes,
+      })
     } finally {
       await bundle.close()
     }
@@ -480,6 +532,44 @@ try {
   assert.equal(dirname(path), temporaryRoot)
   assert.ok(basename(path).startsWith('quantitykit-browser-bundles-'))
   rmSync(path, { recursive: true, force: true, maxRetries: 3 })
+}
+
+if (reportDirectory !== undefined) {
+  const report = {
+    packageName: archive.name,
+    packageVersion: archive.version,
+    sourceCommit,
+    nodeVersion: process.version,
+    bundler: { name: 'Rolldown', version: bundlerVersion },
+    target,
+    methodology: `Independent public imports from the npm-packed package, installed offline. Each workload emits one ${buildDescription} chunk. Host runtimes are excluded. Sizes are UTF-8 bytes and Node.js gzip bytes.`,
+    packedBytes: archive.size,
+    unpackedBytes: archive.unpackedSize,
+    variants: measurements,
+  }
+  const json = serializeBundleReport(report)
+  const svg = renderBundleSizeSvg(report)
+  const directory = resolve(reportDirectory)
+  const jsonPath = join(directory, 'bundle-report.json')
+  const svgPath = join(directory, 'bundle-size.svg')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(jsonPath, json, 'utf8')
+  writeFileSync(svgPath, svg, 'utf8')
+  process.stdout.write(
+    `\nBundle report: ${jsonPath}\nBundle chart: ${svgPath}\n`,
+  )
+}
+
+function readSourceCommit() {
+  const git = spawnSync('git', ['rev-parse', '--verify', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+  })
+  const commit = git.stdout?.trim()
+  return git.status === 0 && /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/u.test(commit)
+    ? commit
+    : null
 }
 
 function installPackedPackage() {

@@ -160,6 +160,7 @@
     "test:coverage": "vitest run --coverage",
     "test:distribution": "node scripts/check-distribution.mjs",
     "test:browser-bundles": "node scripts/check-browser-bundles.mjs",
+    "report:bundle": "npm run build && npm run test:browser-bundles -- --report-dir .bundle-report",
     "test:alpine": "vitest run tests/alpine",
     "test:alpine-browser": "node scripts/check-alpine-browser.mjs",
     "test:livewire3": "node scripts/check-livewire.mjs 3",

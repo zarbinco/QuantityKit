@@ -1,18 +1,21 @@
 # QuantityKit
 
+[![npm version](https://img.shields.io/npm/v/@zarbinco/quantity-kit)](https://www.npmjs.com/package/@zarbinco/quantity-kit)
+[![CI](https://github.com/zarbinco/QuantityKit/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/zarbinco/QuantityKit/actions/workflows/ci.yml)
+[![Monthly npm downloads](https://img.shields.io/npm/dm/@zarbinco/quantity-kit)](https://www.npmjs.com/package/@zarbinco/quantity-kit)
+[![License](https://img.shields.io/github/license/zarbinco/QuantityKit)](https://github.com/zarbinco/QuantityKit/blob/main/LICENSE)
+
 **Convert. Format. Spell.**
 
 QuantityKit is a TypeScript toolkit for exact unit conversion, number-to-words, and multilingual quantity formatting. It supports Persian, American English, and British English. The core runs locally with zero mandatory runtime dependencies.
 
 ## Installation
 
-For the public release, install from npm once version 1.0.0 has been published.
-
 ```sh
 npm install @zarbinco/quantity-kit
 ```
 
-To try the package locally before publication, build a tarball from the repository.
+To test a local checkout in another application, build a tarball from the repository.
 
 ```sh
 npm ci
@@ -21,6 +24,14 @@ npm pack
 ```
 
 In a separate application, run `npm install /path/to/zarbinco-quantity-kit-1.0.0.tgz` with the path to the generated archive.
+
+## Bundle size
+
+QuantityKit supports modular imports and tree shaking. The chart shows independent import scenarios from the latest successful `main` build published by CI. Measurements may differ from older npm releases.
+
+![Minified and gzipped browser bundle sizes for seven QuantityKit import scenarios](https://raw.githubusercontent.com/zarbinco/QuantityKit/bundle-report/bundle-size.svg)
+
+[Complete bundle size report (JSON)](https://github.com/zarbinco/QuantityKit/blob/bundle-report/bundle-report.json)
 
 ## Number-to-words
 

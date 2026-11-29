@@ -8,6 +8,16 @@ Test observable behavior, including invalid input and relevant edge cases. When 
 
 For changes to browser or framework behavior, build the playground with `npm run build:playground` and run `npm run test:alpine-browser` and `npm run test:playground` with Chrome available. The Livewire fixtures also require PHP and Composer. For the release verification command and external checks, use the [release guide](docs/releasing.md).
 
+## Bundle size reporting
+
+Run `npm run report:bundle` to build the library and produce `.bundle-report/bundle-report.json` and `.bundle-report/bundle-size.svg`. Once dependencies are installed, the command works offline on Windows and Linux without GitHub authentication. Local measurements include changes in your worktree, and the source revision identifies the checked-out commit when Git is available.
+
+The verifier installs the packed npm package into a temporary consumer and bundles each import scenario independently as browser-targeted ES2020 ESM with the locked Rolldown version. The JSON records raw, gzipped, minified, and minified-plus-gzipped byte counts for every workload. The chart uses minified-plus-gzipped sizes in decimal kilobytes. Scenarios are independent and exclude host Alpine.js and Livewire runtimes. Packed and unpacked npm sizes describe the complete npm distribution.
+
+To add a chart workload, give its definition in `scripts/check-browser-bundles.mjs` a stable identifier and add its tree-shaking expectations. Add that identifier to `bundleChartWorkloadIds` in `scripts/bundle-report.mjs` and update the chart selection test. Run the local report command to check the result.
+
+GitHub Actions refreshes the public report branch after all verification jobs pass for a push to `main`. The publication job uses the built-in `GITHUB_TOKEN` with `contents: write`. If GitHub rejects the update, check the repository's Actions policies and the rulesets for `bundle-report` so the workflow can create and update that branch.
+
 ## Packed browser smoke test
 
 When Chrome is available, use a detached installation of the packed package to test the public catalog imports in a real browser. This PowerShell 7 example uses the default Chrome installation path on Windows.
