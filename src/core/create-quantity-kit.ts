@@ -43,6 +43,12 @@ export interface QuantityKit extends SpellingOperations {
   ) => ConversionResult
 }
 
+const quantityKits = /* @__PURE__ */ new WeakSet<object>()
+
+export function isConfiguredQuantityKit(value: unknown): value is QuantityKit {
+  return typeof value === 'object' && value !== null && quantityKits.has(value)
+}
+
 export function createQuantityKit(
   options: QuantityKitOptions = {},
 ): QuantityKit {
@@ -95,7 +101,7 @@ export function createQuantityKit(
   if (registry !== undefined) checkRegistryAliases(registry, aliases)
   const getUnitAlias = (externalId: ExternalUnitId) => aliases.get(externalId)
 
-  return Object.freeze<QuantityKit>({
+  const kit = Object.freeze<QuantityKit>({
     locale,
     getUnitAlias,
     resolveUnit: (reference) =>
@@ -115,6 +121,8 @@ export function createQuantityKit(
       ),
     ...spelling,
   })
+  quantityKits.add(kit)
+  return kit
 }
 
 function configuredRegistry(registry: UnitRegistry | undefined): UnitRegistry {

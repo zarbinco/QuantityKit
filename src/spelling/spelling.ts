@@ -3,7 +3,7 @@ import {
   DEFAULT_OUTPUT_LOCALE,
   resolveOutputLocale,
 } from '../locales/registry.js'
-import type { PluralCategory } from '../locales/types.js'
+import type { LocaleDefinition, PluralCategory } from '../locales/types.js'
 import { QuantityKitNumericError } from '../numeric/numeric-error.js'
 import {
   inspectRationalInput,
@@ -31,11 +31,64 @@ const pluralCategories: readonly PluralCategory[] = [
   'other',
 ]
 
+const localeResolvers = /* @__PURE__ */ new WeakMap<
+  SpellingOperations['spellNumberDetailed'],
+  (locale?: string) => LocaleDefinition
+>()
+
+export function resolveSpellingLocale(
+  operations: SpellingOperations,
+  locale?: string,
+): LocaleDefinition {
+  const descriptor = Object.getOwnPropertyDescriptor(
+    operations,
+    'spellNumberDetailed',
+  )
+  const resolve =
+    descriptor !== undefined &&
+    Object.prototype.hasOwnProperty.call(descriptor, 'value')
+      ? localeResolvers.get(descriptor.value)
+      : undefined
+  if (resolve === undefined) {
+    throw new QuantityKitSpellingError(
+      'INVALID_LOCALE_DEFINITION',
+      'Formatting needs spelling operations created by QuantityKit.',
+    )
+  }
+  return resolve(locale)
+}
+
+export function selectDisplayedPlural(
+  locale: LocaleDefinition,
+  decimalText: string,
+): PluralCategory {
+  const unsigned = decimalText.startsWith('-')
+    ? decimalText.slice(1)
+    : decimalText
+  const decimal = unsigned.indexOf('.')
+  const { selectPluralCategory } = locale
+  const category = selectPluralCategory(
+    Object.freeze({
+      integerDigits: decimal === -1 ? unsigned : unsigned.slice(0, decimal),
+      fractionalDigits: decimal === -1 ? '' : unsigned.slice(decimal + 1),
+    }),
+  )
+  if (!pluralCategories.includes(category)) {
+    throw new QuantityKitSpellingError(
+      'INVALID_LOCALE_DEFINITION',
+      'The locale supplied an unsupported cardinal plural category.',
+    )
+  }
+  return category
+}
+
 export function createSpellingOperations(
   defaultLocale: string,
   definitions?: unknown,
 ): SpellingOperations {
   const lookup = createLocaleLookup(definitions)
+  const resolve = (locale = defaultLocale): LocaleDefinition =>
+    resolveOutputLocale(locale, lookup)
 
   function spellNumberDetailed(
     input: NumericInput,
@@ -49,6 +102,7 @@ export function createSpellingOperations(
     return renderNumber(value, metadata, locale, settings)
   }
 
+  localeResolvers.set(spellNumberDetailed, resolve)
   return {
     spellNumber: (input, options) => spellNumberDetailed(input, options).text,
     spellNumberDetailed,
@@ -77,10 +131,7 @@ export function createSpellingOperations(
     },
     selectPluralCategory(input, options) {
       const settings = readPluralOptions(options, defaultLocale)
-      const { selectPluralCategory } = resolveOutputLocale(
-        settings.locale,
-        lookup,
-      )
+      const locale = resolve(settings.locale)
       const { value, metadata } = requireCompleteNumericInput(
         inspectRationalInput(input, settings.inputOptions),
       )
@@ -89,23 +140,7 @@ export function createSpellingOperations(
         metadata,
         settings,
       )
-      const unsigned = displayedDecimal.startsWith('-')
-        ? displayedDecimal.slice(1)
-        : displayedDecimal
-      const decimal = unsigned.indexOf('.')
-      const category = selectPluralCategory(
-        Object.freeze({
-          integerDigits: decimal === -1 ? unsigned : unsigned.slice(0, decimal),
-          fractionalDigits: decimal === -1 ? '' : unsigned.slice(decimal + 1),
-        }),
-      )
-      if (!pluralCategories.includes(category)) {
-        throw new QuantityKitSpellingError(
-          'INVALID_LOCALE_DEFINITION',
-          'The locale supplied an unsupported cardinal plural category.',
-        )
-      }
-      return category
+      return selectDisplayedPlural(locale, displayedDecimal)
     },
   }
 }

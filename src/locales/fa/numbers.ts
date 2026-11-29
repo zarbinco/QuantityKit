@@ -53,6 +53,10 @@ const hundreds = [
   'نهصد',
 ]
 const scaleBases = ['هزار', 'میلیون', 'میلیارد']
+
+export function persianScaleName(index: number): string {
+  return `${scaleBases[(index - 1) % 3]}${' میلیارد'.repeat(Math.floor((index - 1) / 3))}`
+}
 const naturalDenominators = [
   undefined,
   undefined,
@@ -120,9 +124,7 @@ function spellPersianInteger(digits: string): string {
     const base = scaleBases[(scale - 1) % 3]
     const coefficient =
       value === 1 && base === 'هزار' ? '' : `${spellPersianTriplet(value)} `
-    groups.push(
-      `${coefficient}${base}${' میلیارد'.repeat(Math.floor((scale - 1) / 3))}`,
-    )
+    groups.push(`${coefficient}${persianScaleName(scale)}`)
   }
 
   return groups.join(' و ') || cardinal[0]

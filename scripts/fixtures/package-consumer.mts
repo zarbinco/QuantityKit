@@ -54,9 +54,14 @@ import {
 import { getCurrencyMetadata } from '@zarbinco/quantity-kit/catalog/currency-metadata'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
 import {
+  createUnitLocalizer,
   getUnitName,
   type UnitNameOptions,
 } from '@zarbinco/quantity-kit/catalog/localization'
+import {
+  createCustomQuantityFormatter,
+  createQuantityFormatter,
+} from '@zarbinco/quantity-kit/formatting'
 
 const {
   BINARY_PREFIXES,
@@ -135,6 +140,57 @@ if (
   getUnitName('length.quectometer', nameOptions) !== 'quectometres'
 ) {
   throw new Error('The packed catalog completion APIs are incompatible.')
+}
+
+const persianFormatter = createQuantityFormatter({
+  kit: createQuantityKit({ locale: 'fa-IR', registry: legacyRegistry }),
+})
+const mixedOptions = {
+  mode: 'mixed',
+  units: ['t', 'kg', 'g'],
+  numberStyle: 'words',
+} as const satisfies NonNullable<
+  Parameters<typeof persianFormatter.formatQuantity>[2]
+>
+const mixed = persianFormatter.formatQuantityDetailed('1500', 'g', mixedOptions)
+const displayedQuantity: ExactValue = mixed.displayed
+const detached = JSON.parse(JSON.stringify(mixed)) as typeof mixed
+if (
+  mixed.text !== 'یک کیلوگرم و پانصد گرم' ||
+  mixed.text !== persianFormatter.formatQuantity('1500', 'g', mixedOptions) ||
+  mixed.direction !== 'rtl' ||
+  mixed.conversion.from !== 'mass.gram' ||
+  mixed.displayParts[0]?.unit !== 'mass.kilogram' ||
+  detached.displayed.numerator !== displayedQuantity.numerator ||
+  detached.displayParts[1]?.value.numerator !== '500' ||
+  !Object.isFrozen(mixed.displayParts) ||
+  persianFormatter.inspectQuantity('۱۲٫', 'g', { inputLocale: 'fa-IR' })
+    .status !== 'incomplete'
+) {
+  throw new Error(
+    'The formatting entry point did not preserve exact mixed quantity data.',
+  )
+}
+
+const customFormatter = createCustomQuantityFormatter({
+  registry: catalogRegistry,
+  unitLocalizer: createUnitLocalizer([
+    {
+      unit: 'mass.kilogram',
+      locale: 'en-US',
+      long: { one: 'parcel', other: 'parcels' },
+    },
+  ]),
+})
+const customQuantity = customFormatter.formatQuantityDetailed('1500', 'g', {
+  mode: 'target',
+  to: 'kg',
+})
+if (
+  customQuantity.text !== '1.5 parcels' ||
+  toDecimalString(customQuantity.displayed) !== '1.5'
+) {
+  throw new Error('The formatter did not accept a packed custom localizer.')
 }
 
 const publicExports = [
@@ -523,6 +579,7 @@ for (const subpath of [
   'conversion',
   'registry',
   'units',
+  'formatting/index.js',
   'alpine',
 ]) {
   try {

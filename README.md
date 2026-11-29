@@ -2,13 +2,13 @@
 
 **Convert. Format. Spell.**
 
-QuantityKit is a precision-first TypeScript toolkit for exact arithmetic, registered unit conversion, and number spelling in Persian, American English, and British English. Use it to validate amounts, convert application units, preserve large numbers across JSON, and render numbers as words.
+QuantityKit is a precision-first TypeScript toolkit for exact arithmetic, registered unit conversion, quantity formatting, and number spelling in Persian, American English, and British English. Use it to validate amounts, convert application units, preserve large numbers across JSON, and display quantities as digits or words.
 
 The core runs locally in modern browsers and Node.js without framework or runtime package dependencies. It represents exact values as immutable, JSON-compatible rationals and applies rounding at explicit boundaries.
 
 ## Current API
 
-The package is private. It provides opt-in standard catalogs, customizable unit registries, and Persian and English unit names. Localized quantity formatting and framework adapters are planned.
+The package is private. It provides opt-in standard catalogs, customizable unit registries, and exact localized formatting through `@zarbinco/quantity-kit/formatting`.
 
 ### Exact unit conversion
 
@@ -32,6 +32,61 @@ Choose individual families or use `createStandardRegistry()` from `@zarbinco/qua
 Select ordinary currencies with `createCurrencyCatalog(['USD', 'AZN', 'GEL'])` from `@zarbinco/quantity-kit/catalog/currency`. For legacy databases that store rials under the string `IRR`, choose the Iranian profile with `legacyIrrAlias: true`. The ISO 4217 reference keeps its official identity. [Currency data and examples](https://github.com/zarbinco/QuantityKit/blob/main/docs/currency-data.md)
 
 `createUnitRegistry()` starts empty for applications that author their own definitions. Registries distinguish quantity kinds, dimensions, and reference groups. They support affine temperatures, reciprocal fuel economy, caller-supplied density or exchange rates, and custom nonlinear relationships. [Unit Conversion guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-conversion.md)
+
+### Format a quantity
+
+```ts
+import { createQuantityKit } from '@zarbinco/quantity-kit'
+import { createStandardRegistry } from '@zarbinco/quantity-kit/catalog/all'
+import { createIranianRialTomanCatalog } from '@zarbinco/quantity-kit/catalog/currency'
+import { createQuantityFormatter } from '@zarbinco/quantity-kit/formatting'
+
+const registry = createStandardRegistry({
+  catalogs: [
+    createIranianRialTomanCatalog({ aliases: true, legacyIrrAlias: true }),
+  ],
+})
+const kit = createQuantityKit({
+  locale: 'fa-IR',
+  registry,
+  unitAliases: [[25, 'mass.kilogram']],
+})
+const formatter = createQuantityFormatter({
+  kit,
+  preferences: { kitchen: ['kg', 'g'] },
+})
+
+formatter.formatQuantity('1500', 'g') // '۱٬۵۰۰ گرم'
+formatter.formatQuantity('1500', 'g', { numberStyle: 'both' })
+// '۱٬۵۰۰ گرم (هزار و پانصد گرم)'
+formatter.formatQuantity('1500', 'g', {
+  mode: 'target',
+  to: 25,
+  numberStyle: 'words',
+  decimalStyle: 'natural',
+}) // 'یک و نیم کیلوگرم'
+formatter.formatQuantity('1500', 'g', {
+  mode: 'auto',
+  locale: 'en-GB',
+  unitDisplay: 'symbol',
+}) // '1.5 kg'
+formatter.formatQuantity('1500', 'g', {
+  mode: 'mixed',
+  preference: 'kitchen',
+  numberStyle: 'words',
+}) // 'یک کیلوگرم و پانصد گرم'
+formatter.formatQuantity('1250000', 'TOMAN', { numberStyle: 'compact' })
+// '۱٫۲۵ میلیون تومان'
+formatter.formatQuantity('10000', 'IRR', {
+  mode: 'target',
+  to: 'TOMAN',
+  numberStyle: 'words',
+}) // 'هزار تومان'
+formatter.inspectQuantity('۱۲٫', 'g', { inputLocale: 'fa-IR' }).status
+// 'incomplete'
+```
+
+Use `formatQuantityDetailed` for exact converted and displayed values, direction, rounding status, and immutable display parts. Use `decomposeQuantity` for exact mixed components without text rendering. Both factories accept selected catalogs or an application registry. [Quantity Formatting guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/quantity-formatting.md)
 
 ### Numbers in words
 

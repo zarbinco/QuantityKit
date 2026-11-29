@@ -1,4 +1,5 @@
 import type { FractionWordsInput, LocaleDefinition } from '../locales/types.js'
+import { QuantityKitNumericError } from '../numeric/numeric-error.js'
 import { absBigInt, toExactValue, type Rational } from '../numeric/rational.js'
 import type { NumericInputMetadata } from '../numeric/types.js'
 import {
@@ -13,9 +14,14 @@ import type {
   ResolvedSpellOptions,
 } from './types.js'
 
+type WordRenderingOptions = Pick<
+  ResolvedSpellOptions,
+  'decimalStyle' | 'largeNumberPolicy'
+>
+
 interface RenderContext {
   readonly locale: LocaleDefinition
-  readonly options: ResolvedSpellOptions
+  readonly options: WordRenderingOptions
   components: number
 }
 
@@ -31,10 +37,9 @@ export function renderNumber(
   locale: LocaleDefinition,
   options: ResolvedSpellOptions,
 ): NumberSpellingResult {
-  const context: RenderContext = { locale, options, components: 0 }
   if (options.decimalStyle === 'natural') {
     const result = resolveNaturalValue(original, options)
-    const words = renderNatural(result.value, context)
+    const words = renderDisplayWords(result.value, undefined, locale, options)
     return finishResult(
       original,
       result,
@@ -47,11 +52,30 @@ export function renderNumber(
   }
 
   const result = resolveDisplayedValue(original, metadata, options)
-  const words = renderDecimal(
-    withoutNegativeSign(result.displayedDecimal),
-    context,
+  const words = renderDisplayWords(
+    result.value,
+    result.displayedDecimal,
+    locale,
+    options,
   )
   return finishResult(original, result, words, locale, result.displayedDecimal)
+}
+
+export function renderDisplayWords(
+  value: Rational,
+  displayedDecimal: string | undefined,
+  locale: LocaleDefinition,
+  options: WordRenderingOptions,
+): MagnitudeWords {
+  const context: RenderContext = { locale, options, components: 0 }
+  if (options.decimalStyle === 'natural') return renderNatural(value, context)
+  if (displayedDecimal === undefined) {
+    throw new QuantityKitNumericError(
+      'NON_TERMINATING_DECIMAL',
+      'This value has no terminating decimal form. Specify decimal places and a rounding mode.',
+    )
+  }
+  return renderDecimal(withoutNegativeSign(displayedDecimal), context)
 }
 
 function finishResult(

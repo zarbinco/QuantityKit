@@ -39,12 +39,19 @@ const marker = {
   spelling: /vigintillion/u,
   registry: /INVALID_REGISTRY/u,
   conversion: /MISSING_CONVERSION_CONTEXT/u,
+  formatting: /QuantityKitFormattingError/u,
   mass: /mass\.metric-carat/u,
   length: /length\.fathom/u,
   volume: /volume\.imperial-fluid-ounce/u,
   pressure: /pressure\.standard-atmosphere/u,
+  massDefinitions: /\[car_m\]/u,
+  lengthDefinitions: /\[fth_i\]/u,
+  volumeDefinitions: /\[foz_br\]/u,
+  pressureDefinitions: /10th CGPM \(1954\), Resolution 4/u,
+  durationDefinitions: /A fixed duration of 24 hours/u,
   currencyMetadata: /precious-metal/u,
   currencyDefinitions: /three-letter uppercase ISO 4217 code/u,
+  namedCurrencyDefinitions: /uscode\.house\.gov\/us\/usc\/119-136\/t31\/s5101/u,
   names: /MISSING_UNIT_LOCALIZATION/u,
   persianNames: /سانتی‌متر/u,
 }
@@ -52,6 +59,28 @@ const marker = {
 function reexport(names, path = '') {
   return `export { ${names.join(', ')} } from '${packageName}${path}'\n`
 }
+
+function importFrom(names, path) {
+  return `import { ${names.join(', ')} } from '${packageName}${path}'\n`
+}
+
+const standardFormatter = importFrom(['createQuantityFormatter'], '/formatting')
+const catalogRegistry = importFrom(['createCatalogRegistry'], '/catalog')
+const massCatalog = importFrom(['massCatalog'], '/catalog/mass')
+const formattingFeatures = ['spelling', 'registry', 'conversion', 'formatting']
+const standardNameFeatures = ['names', 'persianNames']
+const selectedCurrencyFeatures = [
+  'currencyMetadata',
+  'currencyDefinitions',
+  'namedCurrencyDefinitions',
+]
+const physicalDefinitions = [
+  'massDefinitions',
+  'lengthDefinitions',
+  'volumeDefinitions',
+  'pressureDefinitions',
+  'durationDefinitions',
+]
 
 function excludesUnless(...required) {
   return Object.keys(marker).filter((key) => !required.includes(key))
@@ -85,8 +114,8 @@ const variants = [
   {
     name: 'E. Mass catalog',
     code: reexport(['massCatalog'], '/catalog/mass'),
-    required: ['mass'],
-    excluded: excludesUnless('mass'),
+    required: ['mass', 'massDefinitions'],
+    excluded: excludesUnless('mass', 'massDefinitions'),
   },
   {
     name: 'F. Currency metadata',
@@ -100,8 +129,8 @@ const variants = [
   {
     name: 'G. Selected ordinary currencies',
     code: `import { createCurrencyCatalog } from '${packageName}/catalog/currency'\nexport const selected = createCurrencyCatalog(['USD', 'EUR', 'JPY'])\n`,
-    required: ['currencyMetadata', 'currencyDefinitions'],
-    excluded: excludesUnless('currencyMetadata', 'currencyDefinitions'),
+    required: selectedCurrencyFeatures,
+    excluded: excludesUnless(...selectedCurrencyFeatures),
   },
   {
     name: 'H. Unit localization',
@@ -113,8 +142,11 @@ const variants = [
     excluded: [
       'registry',
       'conversion',
+      'formatting',
       'currencyMetadata',
       'currencyDefinitions',
+      'namedCurrencyDefinitions',
+      ...physicalDefinitions,
     ],
   },
   {
@@ -123,8 +155,13 @@ const variants = [
       reexport(['massCatalog'], '/catalog/mass') +
       reexport(['lengthCatalog'], '/catalog/length') +
       reexport(['volumeCatalog'], '/catalog/volume'),
-    required: ['mass', 'length', 'volume'],
-    excluded: excludesUnless('mass', 'length', 'volume'),
+    required: ['mass', 'length', 'volume', ...physicalDefinitions.slice(0, 3)],
+    excluded: excludesUnless(
+      'mass',
+      'length',
+      'volume',
+      ...physicalDefinitions.slice(0, 3),
+    ),
   },
   {
     name: 'J. Complete standard catalog',
@@ -139,8 +176,113 @@ const variants = [
       'volume',
       'pressure',
       'currencyMetadata',
+      'namedCurrencyDefinitions',
+      ...physicalDefinitions,
     ],
-    excluded: ['spelling', 'conversion', 'names', 'persianNames'],
+    excluded: ['spelling', 'conversion', 'formatting', ...standardNameFeatures],
+  },
+  {
+    name: 'K. Formatting with mass catalog',
+    code:
+      standardFormatter +
+      catalogRegistry +
+      massCatalog +
+      `
+const formatter = createQuantityFormatter({ registry: createCatalogRegistry({ catalogs: [massCatalog] }) })
+export const format = (value) => formatter.formatQuantity(value, 'g', { mode: 'target', to: 'kg', numberStyle: 'words' })
+`,
+    required: [
+      ...formattingFeatures,
+      ...standardNameFeatures,
+      'massDefinitions',
+    ],
+    excluded: [
+      ...selectedCurrencyFeatures,
+      ...physicalDefinitions.filter((feature) => feature !== 'massDefinitions'),
+    ],
+  },
+  {
+    name: 'L. Formatting with selected currencies',
+    code:
+      standardFormatter +
+      catalogRegistry +
+      importFrom(['createCurrencyCatalog'], '/catalog/currency') +
+      `
+const registry = createCatalogRegistry({ catalogs: [createCurrencyCatalog(['USD', 'EUR'])] })
+const formatter = createQuantityFormatter({ registry })
+export const format = (value) => formatter.formatQuantity(value, 'USD', { mode: 'mixed', units: ['USD', 'currency.usd-cent'], numberStyle: 'words' })
+`,
+    required: [
+      ...formattingFeatures,
+      ...standardNameFeatures,
+      ...selectedCurrencyFeatures,
+    ],
+    excluded: physicalDefinitions,
+  },
+  {
+    name: 'M. Mixed-unit formatting with duration catalog',
+    code:
+      standardFormatter +
+      catalogRegistry +
+      importFrom(['durationCatalog'], '/catalog/duration') +
+      `
+const formatter = createQuantityFormatter({ registry: createCatalogRegistry({ catalogs: [durationCatalog] }) })
+export const format = (value) => formatter.formatQuantity(value, 's', { mode: 'mixed', units: ['h', 'min', 's'] })
+`,
+    required: [
+      ...formattingFeatures,
+      ...standardNameFeatures,
+      'durationDefinitions',
+    ],
+    excluded: [
+      ...selectedCurrencyFeatures,
+      ...physicalDefinitions.filter(
+        (feature) => feature !== 'durationDefinitions',
+      ),
+    ],
+  },
+  {
+    name: 'N. Formatting with mass catalog and custom localizer',
+    code:
+      importFrom(['createCustomQuantityFormatter'], '/formatting') +
+      catalogRegistry +
+      massCatalog +
+      `
+const formatter = createCustomQuantityFormatter({
+  registry: createCatalogRegistry({ catalogs: [massCatalog] }),
+  unitLocalizer: {
+    getUnitLocalization: () => undefined,
+    getUnitName: () => 'parcels',
+  },
+})
+export const format = (value) => formatter.formatQuantity(value, 'g', { mode: 'target', to: 'kg', numberStyle: 'words' })
+`,
+    required: [...formattingFeatures, 'mass', 'massDefinitions'],
+    excluded: excludesUnless(
+      ...formattingFeatures,
+      'mass',
+      'massDefinitions',
+      // Inspection recognizes this error code even without the name tables.
+      'names',
+    ),
+  },
+  {
+    name: 'O. Formatting with complete standard catalog',
+    code:
+      standardFormatter +
+      importFrom(['createStandardRegistry'], '/catalog/all') +
+      `
+const formatter = createQuantityFormatter({ registry: createStandardRegistry() })
+export const format = (value, unit, options) => formatter.formatQuantity(value, unit, options)
+`,
+    required: [
+      ...formattingFeatures,
+      ...standardNameFeatures,
+      'currencyMetadata',
+      'namedCurrencyDefinitions',
+      ...physicalDefinitions,
+    ],
+    excluded: [],
   },
 ]
 

@@ -15,8 +15,15 @@ import {
   createIranianRialTomanCatalog,
 } from '@zarbinco/quantity-kit/catalog/currency'
 import { getCurrencyMetadata } from '@zarbinco/quantity-kit/catalog/currency-metadata'
-import { getUnitName } from '@zarbinco/quantity-kit/catalog/localization'
+import {
+  createUnitLocalizer,
+  getUnitName,
+} from '@zarbinco/quantity-kit/catalog/localization'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
+import {
+  createCustomQuantityFormatter,
+  createQuantityFormatter,
+} from '@zarbinco/quantity-kit/formatting'
 
 function equal(actual, expected, label) {
   if (actual !== expected)
@@ -204,6 +211,61 @@ function runChecks() {
         },
       }),
     'INVALID_CONVERSION_CONTEXT',
+  )
+
+  const formatter = createQuantityFormatter({ kit })
+  const mixedOptions = {
+    mode: 'mixed',
+    units: ['t', 'kg', 'g'],
+    numberStyle: 'words',
+  }
+  const mixed = formatter.formatQuantityDetailed('1500', 'g', mixedOptions)
+  equal(mixed.text, 'یک کیلوگرم و پانصد گرم', 'Persian mixed formatting')
+  equal(mixed.direction, 'rtl', 'Quantity text direction')
+  equal(
+    JSON.parse(JSON.stringify(mixed)).displayParts[1].value.numerator,
+    '500',
+    'Serialized mixed quantity',
+  )
+  equal(
+    formatter.formatQuantity(10_000, 'IRR', {
+      mode: 'target',
+      to: 'TOMAN',
+      numberStyle: 'words',
+    }),
+    'هزار تومان',
+    'Legacy money formatting',
+  )
+  equal(
+    formatter.inspectQuantity('۱۲٫', 'g', { inputLocale: 'fa-IR' }).status,
+    'incomplete',
+    'Localized quantity inspection',
+  )
+  equal(
+    formatter.formatQuantityDetailed(100, 'USD', {
+      mode: 'target',
+      to: 'EUR',
+      context,
+    }).conversion.exactness,
+    'approximate',
+    'Formatting preserves approximate quote',
+  )
+
+  const unitLocalizer = createUnitLocalizer([
+    {
+      unit: 'mass.kilogram',
+      locale: 'en-US',
+      long: { one: 'parcel', other: 'parcels' },
+    },
+  ])
+  const customFormatter = createCustomQuantityFormatter({
+    registry: mass,
+    unitLocalizer,
+  })
+  equal(
+    customFormatter.formatQuantity('1500', 'g', { mode: 'target', to: 'kg' }),
+    '1.5 parcels',
+    'Cross-entry custom localizer',
   )
 }
 

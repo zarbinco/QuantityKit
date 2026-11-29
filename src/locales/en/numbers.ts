@@ -65,6 +65,10 @@ const shortScales = [
   'vigintillion',
 ]
 
+export function englishScaleName(index: number): string | undefined {
+  return shortScales[index]
+}
+
 const naturalDenominators = [
   undefined,
   undefined,

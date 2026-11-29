@@ -19,8 +19,15 @@ import {
 } from '@zarbinco/quantity-kit/catalog/currency'
 import { getCurrencyMetadata } from '@zarbinco/quantity-kit/catalog/currency-metadata'
 import { lengthCatalog } from '@zarbinco/quantity-kit/catalog/length'
-import { getUnitName } from '@zarbinco/quantity-kit/catalog/localization'
+import {
+  createUnitLocalizer,
+  getUnitName,
+} from '@zarbinco/quantity-kit/catalog/localization'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
+import {
+  createCustomQuantityFormatter,
+  createQuantityFormatter,
+} from '@zarbinco/quantity-kit/formatting'
 
 const registry = createCatalogRegistry({
   catalogs: [massCatalog, lengthCatalog, areaCatalog],
@@ -129,6 +136,49 @@ assert.equal(
   getUnitName(quettagram.id, { locale: 'de-DE', fallback: 'symbol' }),
   'Qg',
 )
+
+const formatter = createQuantityFormatter({
+  kit: createQuantityKit({ registry: legacy, locale: 'fa-IR' }),
+})
+assert.equal(
+  formatter.formatQuantity(10_000, 'IRR', {
+    mode: 'target',
+    to: 'TOMAN',
+    numberStyle: 'words',
+  }),
+  'هزار تومان',
+)
+const split = formatter.decomposeQuantity('1999.6', 'g', {
+  units: ['kg', 'g'],
+  decimalPlaces: 0,
+  roundingMode: 'half-up',
+})
+assert.deepEqual(split.displayParts, [
+  { unit: 'mass.kilogram', value: { numerator: '2', denominator: '1' } },
+])
+assert.equal(split.changedByRounding, true)
+
+const customLocalizer = createUnitLocalizer([
+  {
+    unit: 'mass.kilogram',
+    locale: 'en-US',
+    long: { one: 'parcel', other: 'parcels' },
+  },
+])
+const customFormatter = createCustomQuantityFormatter({
+  registry,
+  unitLocalizer: customLocalizer,
+})
+const exact = customFormatter.formatQuantityDetailed('1500', 'g', {
+  mode: 'target',
+  to: 'kg',
+})
+assert.equal(exact.text, '1.5 parcels')
+assert.deepEqual(
+  exact.conversion.value,
+  convert('1500', 'g', 'kg', { registry }).value,
+)
+assert.deepEqual(JSON.parse(JSON.stringify(exact)), exact)
 
 const installed = JSON.parse(
   readFileSync(
