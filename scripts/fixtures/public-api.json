@@ -1,0 +1,262 @@
+{
+  ".": {
+    "runtime": [
+      "BINARY_PREFIXES",
+      "NUMERIC_LIMITS",
+      "QuantityKitConfigurationError",
+      "QuantityKitConversionError",
+      "QuantityKitNumericError",
+      "QuantityKitSpellingError",
+      "SI_PREFIXES",
+      "SPELLING_LIMITS",
+      "UNIT_LIMITS",
+      "absExact",
+      "addExact",
+      "compareExact",
+      "convert",
+      "createCompoundUnit",
+      "createPrefixedUnit",
+      "createQuantityKit",
+      "createUnitRegistry",
+      "divideExact",
+      "inspectNumberSpelling",
+      "inspectNumericInput",
+      "isCanonicalUnitId",
+      "multiplyExact",
+      "negateExact",
+      "normalizeDigits",
+      "parseNumber",
+      "resolveUnit",
+      "roundExact",
+      "selectPluralCategory",
+      "spellNumber",
+      "spellNumberDetailed",
+      "subtractExact",
+      "toDecimalString"
+    ],
+    "types": [
+      "CompoundUnitDefinition",
+      "CompoundUnitFactor",
+      "ContextParameter",
+      "ContextValue",
+      "ConversionCallback",
+      "ConversionCallbackInput",
+      "ConversionContext",
+      "ConversionDomain",
+      "ConversionErrorCode",
+      "ConversionExactness",
+      "ConversionGroup",
+      "ConversionModel",
+      "ConversionOptions",
+      "ConversionProvenanceEntry",
+      "ConversionRelationship",
+      "ConversionResult",
+      "ConversionSettings",
+      "DecimalStringOptions",
+      "DecimalStyle",
+      "DerivedUnitIdentity",
+      "ExactValue",
+      "ExternalUnitId",
+      "FractionWordsInput",
+      "LargeNumberPolicy",
+      "LocaleDefinition",
+      "NumberSpellingInspectionResult",
+      "NumberSpellingResult",
+      "NumericErrorCode",
+      "NumericInput",
+      "NumericInputLocale",
+      "NumericInputMetadata",
+      "NumericInspectionResult",
+      "NumericParseOptions",
+      "PhysicalDimension",
+      "PluralCategory",
+      "PluralCategoryOptions",
+      "PluralOperands",
+      "PowerSumComponent",
+      "PrefixSelection",
+      "PrefixSystem",
+      "Provenance",
+      "QuantityKindDefinition",
+      "QuantityKit",
+      "QuantityKitConfigurationErrorCode",
+      "QuantityKitOptions",
+      "RegisteredConversionGroup",
+      "RegisteredRelationship",
+      "RegisteredUnit",
+      "ResolvedContextValue",
+      "RoundingMode",
+      "RoundingOptions",
+      "RoundingResult",
+      "SpellNumberOptions",
+      "SpellingErrorCode",
+      "StandardUnitCode",
+      "TrailingZeroPolicy",
+      "UnitDefinition",
+      "UnitPrefix",
+      "UnitReference",
+      "UnitRegistry",
+      "UnitRegistryOptions"
+    ]
+  },
+  "./formatting": {
+    "runtime": [
+      "FORMATTING_LIMITS",
+      "QuantityKitFormattingError",
+      "STANDARD_DISPLAY_PREFERENCES",
+      "createCustomQuantityFormatter",
+      "createQuantityFormatter"
+    ],
+    "types": [
+      "CompactScale",
+      "DisplayPreferences",
+      "FormattingErrorCode",
+      "NumberingSystem",
+      "QuantityComponent",
+      "QuantityDecomposition",
+      "QuantityDisplayPart",
+      "QuantityFormatOptions",
+      "QuantityFormatResult",
+      "QuantityFormatter",
+      "QuantityFormatterOptions",
+      "QuantityInspectionResult",
+      "QuantityMode",
+      "QuantityNumberStyle"
+    ]
+  },
+  "./alpine": {
+    "runtime": ["QuantityKitAlpineError", "createQuantityPlugin"],
+    "types": [
+      "AlpineErrorCode",
+      "AlpineMagicHost",
+      "QuantityMagic",
+      "QuantityModeOptions",
+      "QuantityPlugin",
+      "QuantityPluginOptions",
+      "QuantityStyleOptions"
+    ]
+  },
+  "./catalog": {
+    "runtime": ["createCatalogRegistry"],
+    "types": ["CatalogRegistryOptions", "UnitCatalog"]
+  },
+  "./catalog/all": {
+    "runtime": ["createStandardRegistry", "standardCatalogs"],
+    "types": []
+  },
+  "./catalog/mass": {
+    "runtime": ["massCatalog"],
+    "types": []
+  },
+  "./catalog/length": {
+    "runtime": ["lengthCatalog"],
+    "types": []
+  },
+  "./catalog/area": {
+    "runtime": ["areaCatalog"],
+    "types": []
+  },
+  "./catalog/volume": {
+    "runtime": ["volumeCatalog"],
+    "types": []
+  },
+  "./catalog/duration": {
+    "runtime": ["durationCatalog"],
+    "types": []
+  },
+  "./catalog/temperature": {
+    "runtime": ["temperatureCatalog"],
+    "types": []
+  },
+  "./catalog/speed": {
+    "runtime": ["speedCatalog"],
+    "types": []
+  },
+  "./catalog/acceleration": {
+    "runtime": ["accelerationCatalog"],
+    "types": []
+  },
+  "./catalog/pressure": {
+    "runtime": ["pressureCatalog"],
+    "types": []
+  },
+  "./catalog/energy": {
+    "runtime": ["energyCatalog"],
+    "types": []
+  },
+  "./catalog/power": {
+    "runtime": ["powerCatalog"],
+    "types": []
+  },
+  "./catalog/force": {
+    "runtime": ["forceCatalog"],
+    "types": []
+  },
+  "./catalog/digital-storage": {
+    "runtime": ["digitalStorageCatalog"],
+    "types": []
+  },
+  "./catalog/data-transfer-rate": {
+    "runtime": ["dataTransferRateCatalog"],
+    "types": []
+  },
+  "./catalog/angle": {
+    "runtime": ["angleCatalog"],
+    "types": []
+  },
+  "./catalog/frequency": {
+    "runtime": ["frequencyCatalog"],
+    "types": []
+  },
+  "./catalog/density": {
+    "runtime": ["densityBridgeCatalog", "densityCatalog"],
+    "types": []
+  },
+  "./catalog/fuel": {
+    "runtime": ["fuelCatalog"],
+    "types": []
+  },
+  "./catalog/count": {
+    "runtime": ["countCatalog", "createPackagingCatalog"],
+    "types": ["PackagingCatalogOptions"]
+  },
+  "./catalog/currency": {
+    "runtime": [
+      "createCurrencyCatalog",
+      "createCurrencyExchangeRelationship",
+      "createIranianRialTomanCatalog",
+      "currencyCatalog",
+      "iranianRialTomanCatalog"
+    ],
+    "types": ["CurrencyExchangeOptions", "IranianRialTomanOptions"]
+  },
+  "./catalog/currency-metadata": {
+    "runtime": [
+      "currencyMetadata",
+      "currencyMetadataSnapshot",
+      "getCurrencyMetadata"
+    ],
+    "types": ["CurrencyClassification", "CurrencyMetadata"]
+  },
+  "./catalog/localization": {
+    "runtime": [
+      "QuantityKitLocalizationError",
+      "createUnitLocalizer",
+      "getUnitLocalization",
+      "getUnitName"
+    ],
+    "types": [
+      "UnitLocalization",
+      "UnitLocalizationDefinition",
+      "UnitLocalizationErrorCode",
+      "UnitLocalizer",
+      "UnitNameDisplay",
+      "UnitNameFallback",
+      "UnitNameForms",
+      "UnitNameOptions"
+    ]
+  },
+  "./catalog/additional-si": {
+    "runtime": ["additionalSiCatalog"],
+    "types": []
+  }
+}

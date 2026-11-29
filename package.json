@@ -1,8 +1,8 @@
 {
   "name": "@zarbinco/quantity-kit",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "A precision-first, framework-agnostic toolkit for unit conversion, number-to-words, and multilingual quantity formatting.",
+  "description": "A precision-first TypeScript toolkit for exact unit conversion, number-to-words, and multilingual quantity formatting with Alpine.js integration.",
   "license": "UNLICENSED",
   "type": "module",
   "repository": {
@@ -13,13 +13,21 @@
   "bugs": {
     "url": "https://github.com/zarbinco/QuantityKit/issues"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
-    "units",
-    "conversion",
+    "typescript",
+    "unit-conversion",
     "number-to-words",
-    "formatting",
-    "localization",
-    "typescript"
+    "quantity-formatting",
+    "internationalization",
+    "persian",
+    "farsi",
+    "alpinejs",
+    "livewire",
+    "bigint",
+    "currency"
   ],
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
@@ -165,7 +173,8 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:distribution"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:distribution",
+    "release:check": "npm run check && npm run test:coverage && node scripts/catalog-reference.mjs --check && npm run test:browser-bundles && npm run test:alpine-browser && node scripts/build-playground.mjs && npm run test:playground && npm run test:livewire3 && npm run test:livewire4 && npm pack --dry-run --json"
   },
   "devDependencies": {
     "@alpinejs/csp": "3.17.5",

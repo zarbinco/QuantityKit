@@ -102,6 +102,46 @@ describe('createQuantityKit', () => {
     expect(configured.getUnitAlias('hasOwnProperty')).toBeUndefined()
   })
 
+  it.each(['locale', 'unitAliases', 'locales'])(
+    'rejects the %s accessor without evaluating it',
+    (key) => {
+      const get = vi.fn()
+      const options = Object.defineProperty({}, key, { get })
+      expect(() => createQuantityKit(options)).toThrow(
+        expect.objectContaining({ code: 'INVALID_OPTIONS' }),
+      )
+      expect(get).not.toHaveBeenCalled()
+    },
+  )
+
+  it('reads alias arrays and pairs through their own data entries', () => {
+    const alias = ['g', 'mass.gram'] as const
+    const aliases = [alias]
+    const get = vi.fn()
+    Object.defineProperty(aliases, 'entries', { get })
+    Object.defineProperty(alias, Symbol.iterator, { get })
+    expect(createQuantityKit({ unitAliases: aliases }).getUnitAlias('g')).toBe(
+      'mass.gram',
+    )
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('rejects alias entry and tuple accessors without evaluating them', () => {
+    const get = vi.fn()
+    const entry = Object.defineProperty([['g', 'mass.gram']] as const, '0', {
+      get,
+    })
+    const pair = [
+      Object.defineProperty(['g', 'mass.gram'] as const, '1', { get }),
+    ]
+    for (const unitAliases of [entry, pair]) {
+      expect(() => createQuantityKit({ unitAliases })).toThrow(
+        expect.objectContaining({ code: 'INVALID_UNIT_ALIAS' }),
+      )
+    }
+    expect(get).not.toHaveBeenCalled()
+  })
+
   it('reports configuration failures through the public error class', () => {
     expect(() => createQuantityKit({ locale: 'en_US' })).toThrow(
       QuantityKitConfigurationError,

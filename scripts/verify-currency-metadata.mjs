@@ -39,11 +39,11 @@ const cldr = Object.fromEntries(
 )
 const six = readSix(sixXml)
 const supplemental = cldr['supplemental/supplementalData.xml']
-const ordinary = verifyOrdinaryCoverage(
-  six,
+const ordinary = selectOrdinaryCurrencies(
   cldr['validity/currency.xml'],
   supplemental,
 )
+verifySixCoverage(six, ordinary)
 const { facts, names, symbols } = collectData(six, cldr, ordinary)
 
 const generatedFiles = {
@@ -139,7 +139,7 @@ function readSix(xml) {
   return rows
 }
 
-function verifyOrdinaryCoverage(six, validity, supplemental) {
+function selectOrdinaryCurrencies(validity, supplemental) {
   const source = validity.replace(/<!--[\s\S]*?-->/gu, '')
   const regular = /<id\s+[^>]*\bidStatus=['"]regular['"][^>]*>([^<]*)<\/id>/u
     .exec(source)?.[1]
@@ -170,7 +170,10 @@ function verifyOrdinaryCoverage(six, validity, supplemental) {
     'CLDR regular codes and dated tender records differ.',
   )
 
-  const ordinary = [...tender, ...Object.keys(additionalOrdinaryNames)].sort()
+  return [...tender, ...Object.keys(additionalOrdinaryNames)].sort()
+}
+
+function verifySixCoverage(six, ordinary) {
   const explicitExclusions = new Set(nonOrdinaryCodes)
   assert.deepEqual(
     [...new Set([...ordinary, ...explicitExclusions])].sort(),
@@ -186,7 +189,6 @@ function verifyOrdinaryCoverage(six, validity, supplemental) {
     ordinary.every((code) => six.get(code)?.isFund === false),
     'A fund code was included as an ordinary currency.',
   )
-  return ordinary
 }
 
 function collectData(six, cldr, ordinary) {

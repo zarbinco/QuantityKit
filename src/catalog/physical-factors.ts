@@ -11,8 +11,7 @@ export const nistInternationalFoot =
 export const imperialMeasures =
   'https://www.legislation.gov.uk/ukpga/1985/72/schedule/1'
 export const ucumSpecification = 'https://ucum.org/ucum'
-export const iauResolution =
-  'https://www.iau.org/static/resolutions/IAU2012_English.pdf'
+export const iauResolution = 'https://iau-a3.gitlab.io/res.html'
 export const petroleumGlossary =
   'https://www.eia.gov/dnav/pet/tbldefs/pet_crd_crpdn_tbldef2.asp'
 export const australianMetricCup =

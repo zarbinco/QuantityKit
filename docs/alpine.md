@@ -153,7 +153,7 @@ Registration of the same kit, formatter, and name on the same host is idempotent
 
 ## CSP and browsers
 
-The adapter delegates expression evaluation to its host. The standard Alpine build uses an evaluator that requires an appropriate application CSP. The named component below can use `@alpinejs/csp` with a separate script asset. The browser suite runs this form with a same-origin `script-src` and without `unsafe-eval`. Current browsers need the core's ES2020 and BigInt support. [Alpine CSP build](https://alpinejs.dev/advanced/csp)
+The adapter delegates expression evaluation to its host. The standard Alpine build uses an evaluator that requires an appropriate application CSP. The named component below can use `@alpinejs/csp` with a separate script asset. The browser suite runs this form with a same-origin `script-src` and without `unsafe-eval`. Browser consumers need ES2020 ESM, native BigInt, and `Intl.getCanonicalLocales`. [Alpine CSP build](https://alpinejs.dev/advanced/csp)
 
 ```js
 import Alpine from '@alpinejs/csp'

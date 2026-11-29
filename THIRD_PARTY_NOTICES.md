@@ -1,12 +1,14 @@
 # Third-party notices
 
-The currency catalog uses selected currency codes and validity data, numeric mappings, display precision data, names, grammatical forms, and symbols from Unicode CLDR 49. The Unicode data license applies to that data. [CLDR 49 data and license](https://github.com/unicode-org/cldr/tree/release-49)
+## Unicode CLDR
+
+The currency catalog uses selected currency codes and validity data, numeric mappings, display precision data, names, grammatical forms, and symbols from Unicode CLDR 49. The license below applies to the selected CLDR data. [CLDR 49 release](https://cldr.unicode.org/downloads/cldr-49) · [CLDR 49 license](https://github.com/unicode-org/cldr/blob/release-49/LICENSE)
 
 ```text
 UNICODE LICENSE V3
 COPYRIGHT AND PERMISSION NOTICE
 
-Copyright © 1991-2026 Unicode, Inc.
+Copyright © 2001–2026 Unicode, Inc.
 
 NOTICE TO USER: Carefully read the following legal agreement. BY
 DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING DATA FILES, AND/OR
@@ -44,3 +46,13 @@ authorization of the copyright holder.
 
 SPDX-License-Identifier: Unicode-3.0
 ```
+
+## Currency code corroboration
+
+Source for the six numeric mappings absent from CLDR 49: Czech Statistical Office (ČSÚ), Currency and Funds Codebook (ČMF), effective 1 January 2026. QuantityKit uses the selected alphabetic and numeric codes in its own format. The workbook independently corroborates all 161 shipped code pairs. ČSÚ publishes its statistical information under CC BY 4.0. ISO also permits free-of-charge use of its currency codes. [ČSÚ codebook](https://csu.gov.cz/ciselnik-men-a-fondu-cmf) · [ČSÚ reuse terms](https://csu.gov.cz/podminky_pro_vyuzivani_a_dalsi_zverejnovani_statistickych_udaju_csu) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [ISO code use](https://www.iso.org/iso-4217-currency-codes.html)
+
+## Measurement and currency references
+
+The measurement catalogs implement selected unit definitions and code mappings. Sources include the BIPM, NIST, and the Unified Code for Units of Measure (UCUM). [BIPM SI Brochure](https://www.bipm.org/en/si-brochure-9) · [NIST Handbook 44](https://www.nist.gov/pml/owm/nist-handbook-44-current-edition) · [UCUM specification and license](https://ucum.org/license)
+
+The currency verifier checks the selected snapshot against ISO 4217 List One published by SIX. The raw SIX XML and Czech workbook stay outside the distributed package. The Unicode and ČSÚ permissions cover the corresponding source material. The selected ISO minor-unit fields and their assembled dataset require redistribution clearance before public release. [Currency data sources](https://github.com/zarbinco/QuantityKit/blob/main/docs/currency-data.md#source-and-update-procedure) · [SIX terms of use](https://www.six-group.com/en/services/legal/terms-and-conditions/terms-of-use.html)

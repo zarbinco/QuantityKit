@@ -216,4 +216,61 @@ describe('roundExact', () => {
       }
     }
   })
+
+  it('matches an independent decimal lattice oracle for 1008 rounding cases', () => {
+    const lowerBounds = [
+      -9007199254740993n,
+      -4n,
+      -3n,
+      -1n,
+      0n,
+      2n,
+      3n,
+      9007199254740993n,
+    ]
+    const offsets = [0n, 1n, 49n, 50n, 51n, 99n]
+    for (const decimalPlaces of [0, 2, 6]) {
+      const scale = 10n ** BigInt(decimalPlaces)
+      const denominator = 100n * scale
+      for (const lower of lowerBounds) {
+        for (const offset of offsets) {
+          // Place the exact input between two independently selected adjacent decimal points.
+          const numerator = lower * 100n + offset
+          const upper = offset === 0n ? lower : lower + 1n
+          const towardZero = lower < 0n ? upper : lower
+          const awayFromZero = lower < 0n ? lower : upper
+          const distanceFromUpper = upper * 100n - numerator
+          const nearest =
+            offset < distanceFromUpper
+              ? lower
+              : offset > distanceFromUpper
+                ? upper
+                : undefined
+          const expectations = {
+            'toward-zero': towardZero,
+            'away-from-zero': awayFromZero,
+            floor: lower,
+            ceil: upper,
+            'half-up': nearest ?? awayFromZero,
+            'half-down': nearest ?? towardZero,
+            'half-even': nearest ?? (lower % 2n === 0n ? lower : upper),
+          }
+          const input = {
+            numerator: String(numerator),
+            denominator: String(denominator),
+          }
+          for (const { mode } of roundingExamples) {
+            const { value, changed } = roundExact(input, {
+              decimalPlaces,
+              mode,
+            })
+            expect(BigInt(value.numerator) * scale).toBe(
+              expectations[mode] * BigInt(value.denominator),
+            )
+            expect(changed).toBe(offset !== 0n)
+          }
+        }
+      }
+    }
+  })
 })

@@ -17,7 +17,10 @@ import type {
 import { isCanonicalUnitId } from '../registry/unit-id.js'
 import { createSpellingOperations } from '../spelling/spelling.js'
 import type { SpellingOperations } from '../spelling/types.js'
-import { QuantityKitConfigurationError } from './configuration-error.js'
+import {
+  QuantityKitConfigurationError,
+  type QuantityKitConfigurationErrorCode,
+} from './configuration-error.js'
 
 export type { ExternalUnitId } from '../registry/types.js'
 
@@ -64,26 +67,15 @@ export function createQuantityKit(
   }
 
   const locale = readLocale(
-    Object.prototype.hasOwnProperty.call(options, 'locale')
-      ? options.locale
-      : undefined,
+    readConfigurationValue(options, 'locale', 'The locale option'),
   )
   const aliases = readUnitAliases(
-    Object.prototype.hasOwnProperty.call(options, 'unitAliases')
-      ? options.unitAliases
-      : undefined,
+    readConfigurationValue(options, 'unitAliases', 'The unitAliases option'),
   )
-  const localeDefinitions = Object.getOwnPropertyDescriptor(options, 'locales')
-  if (
-    localeDefinitions &&
-    !Object.prototype.hasOwnProperty.call(localeDefinitions, 'value')
-  ) {
-    throw new QuantityKitConfigurationError(
-      'INVALID_OPTIONS',
-      'The locales option must be a data property.',
-    )
-  }
-  const spelling = createSpellingOperations(locale, localeDefinitions?.value)
+  const spelling = createSpellingOperations(
+    locale,
+    readConfigurationValue(options, 'locales', 'The locales option'),
+  )
   const registrySetting = Object.getOwnPropertyDescriptor(options, 'registry')
   if (
     registrySetting &&
@@ -123,6 +115,23 @@ export function createQuantityKit(
   })
   quantityKits.add(kit)
   return kit
+}
+
+function readConfigurationValue(
+  object: object,
+  key: string,
+  label: string,
+  code: QuantityKitConfigurationErrorCode = 'INVALID_OPTIONS',
+): unknown {
+  const property = Object.getOwnPropertyDescriptor(object, key)
+  if (property === undefined) return undefined
+  if (!Object.prototype.hasOwnProperty.call(property, 'value')) {
+    throw new QuantityKitConfigurationError(
+      code,
+      `${label} must be a data property.`,
+    )
+  }
+  return property.value
 }
 
 function configuredRegistry(registry: UnitRegistry | undefined): UnitRegistry {
@@ -179,23 +188,56 @@ function readUnitAliases(value: unknown): ReadonlyMap<ExternalUnitId, string> {
       'Unit aliases must be an array of pairs.',
     )
   }
+  const length: unknown = Object.getOwnPropertyDescriptor(
+    value,
+    'length',
+  )?.value
+  if (
+    typeof length !== 'number' ||
+    !Number.isSafeInteger(length) ||
+    length < 0
+  ) {
+    throw new QuantityKitConfigurationError(
+      'INVALID_UNIT_ALIASES',
+      'The unit alias array has an invalid length.',
+    )
+  }
 
-  const entries: readonly unknown[] = value
-  for (const [index, entry] of entries.entries()) {
-    if (!Array.isArray(entry) || entry.length !== 2) {
+  for (let index = 0; index < length; index++) {
+    const entry = readConfigurationValue(
+      value,
+      String(index),
+      `Unit alias at index ${index}`,
+      'INVALID_UNIT_ALIAS',
+    )
+    if (
+      !Array.isArray(entry) ||
+      Object.getOwnPropertyDescriptor(entry, 'length')?.value !== 2
+    ) {
       throw new QuantityKitConfigurationError(
         'INVALID_UNIT_ALIAS',
         `Unit alias at index ${index} must be a pair.`,
       )
     }
 
-    const [externalId, canonicalUnitId] = entry as readonly unknown[]
+    const externalId = readConfigurationValue(
+      entry,
+      '0',
+      `The external ID for unit alias at index ${index}`,
+      'INVALID_UNIT_ALIAS',
+    )
     if (!isExternalUnitId(externalId)) {
       throw new QuantityKitConfigurationError(
         'INVALID_UNIT_ALIAS',
         `Unit alias at index ${index} must have a non-blank string or safe integer as its external ID.`,
       )
     }
+    const canonicalUnitId = readConfigurationValue(
+      entry,
+      '1',
+      `The canonical ID for unit alias at index ${index}`,
+      'INVALID_UNIT_ALIAS',
+    )
     if (
       typeof canonicalUnitId !== 'string' ||
       !isCanonicalUnitId(canonicalUnitId)

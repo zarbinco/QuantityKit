@@ -38,6 +38,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:playground
+      - run: node scripts/catalog-reference.mjs --check
       - run: npm run test:browser-bundles
       - run: npm run test:alpine-browser
       - run: npm run test:playground

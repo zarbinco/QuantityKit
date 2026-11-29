@@ -93,7 +93,8 @@ export async function openChrome({
             ? `ws://127.0.0.1:${port}${path}`
             : undefined
         } catch (error) {
-          if (error.code !== 'ENOENT') throw error
+          // Windows can briefly lock this file while Chrome writes it.
+          if (error.code !== 'ENOENT' && error.code !== 'EBUSY') throw error
           return undefined
         }
       },

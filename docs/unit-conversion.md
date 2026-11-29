@@ -383,5 +383,5 @@ The definitions in this guide are application fixtures. For ready-to-use definit
 
 - Coherent SI units, dimensional conventions, and decimal prefixes. [BIPM SI Brochure](https://www.bipm.org/en/si-brochure-9) and [BIPM SI prefixes](https://www.bipm.org/en/measurement-units/si-prefixes/)
 - Binary prefix names, symbols, and range. [IEC 80000-13:2025](https://webstore.iec.ch/en/publication/87379) and [BIPM SI Brochure](https://www.bipm.org/en/si-brochure-9)
-- International inch, foot, mile, and temperature relationships. [NIST Handbook 133 Appendix E](https://www.nist.gov/document/2025-nist-handbook-133-appendix-e) and [NIST Guide to the SI](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9)
+- International inch, foot, mile, and temperature relationships. [NIST Handbook 133 (2026), Appendix E](https://nvlpubs.nist.gov/nistpubs/hb/2025/NIST.HB.133-2026.pdf) and [NIST Guide to the SI](https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9)
 - External code schemes. [UCUM](https://ucum.org/ucum) and [SIX ISO 4217 maintenance data](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html)

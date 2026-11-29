@@ -49,7 +49,7 @@ The SI supplement includes electric current, amount of substance, luminous inten
 
 Aliases are explicit and case-sensitive. For example, `mg` is a milligram and `Mg` is a megagram. Select a regional canonical ID or qualified alias for ambiguous units such as tons, ounces, gallons, and cups. The catalog covers US liquid and Imperial volume and international customary length and area. US dry measures, the US nutrition-labeling cup, and historical US survey units need separate definitions if an application uses them. An English or Persian locale does not implicitly select a measurement system.
 
-UCUM codes are explicit lookups with a verified definition match. Some otherwise familiar codes differ from the catalog definition, including UCUM's `AU` and `[cup_m]` versus the IAU astronomical unit and the 250 mL metric cup. The reference shows supported mappings. [UCUM](https://ucum.org/ucum) · [IAU Resolution B2](https://www.iau.org/static/resolutions/IAU2012_English.pdf)
+UCUM codes are explicit lookups with a verified definition match. Some otherwise familiar codes differ from the catalog definition, including UCUM's `AU` and `[cup_m]` versus the IAU astronomical unit and the 250 mL metric cup. The reference shows supported mappings. [UCUM](https://ucum.org/ucum) · [IAU 2012 Resolution B2](https://iau-a3.gitlab.io/res.html)
 
 ## Relationships requiring explicit context
 

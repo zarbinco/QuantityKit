@@ -1,3 +1,4 @@
+// List One is the pinned comparison source for the selected snapshot.
 export const sixPublicationDate = '2026-09-17'
 export const sixSha256 =
   '33139b438657d1cee116ba737807ea71d19d6de4b90f799a09c56f0cc6a1b0ff'
@@ -15,8 +16,8 @@ export const cldrFiles = {
     'bdf831e65d92bfe3691ea1bb80934a9b97df49be3063419326b8b98fc7f87b8d',
 }
 
-// VED is an internal redenomination code. Other excluded codes represent funds, accounts,
-// precious metals, reserve assets, test transactions, or transactions without a currency.
+// This list audits SIX coverage. Ordinary currencies are selected from CLDR tender data
+// and the documented Salvadoran colón exception.
 export const nonOrdinaryCodes = [
   'BOV',
   'CHE',
@@ -44,6 +45,7 @@ export const nonOrdinaryCodes = [
   'XXX',
 ]
 
+// QuantityKit selects and classifies these records. List One verifies their ISO exponents.
 export const retainedMetadataOnly = {
   CLF: { classification: 'accounting-unit', minorUnitExponent: 4 },
   USN: { classification: 'fund', minorUnitExponent: 2 },
@@ -57,7 +59,8 @@ export const retainedMetadataOnly = {
 // Article 5 of El Salvador's Monetary Integration Law retains unrestricted legal tender for existing colón issues.
 export const additionalOrdinaryNames = { SVC: 'کولون السالوادور' }
 
-// CLDR 49 omits these selected numeric mappings. Verify each fact against SIX List One.
+// CLDR 49 omits these numeric mappings. The Czech Statistical Office currency
+// codebook independently publishes all six pairs. See docs/currency-data.md.
 export const numericCodeOverrides = {
   BYN: '933',
   SLE: '925',
@@ -67,7 +70,8 @@ export const numericCodeOverrides = {
   ZWG: '924',
 }
 
-// ISO minor units differ from CLDR display precision for these ordinary codes.
+// These ISO exponents differ from CLDR display precision. Redistribution of
+// the selected ISO minor-unit data remains a publication requirement.
 export const minorUnitOverrides = {
   AFN: 2,
   ALL: 2,

@@ -4,7 +4,9 @@ Use a current patch of Node.js 22, 24, or 26 and the bundled npm. Run `npm ci` t
 
 Keep runtime modules browser-compatible and free of framework dependencies. Favor functions, explicit inputs, and per-instance state. Preserve public behavior with tests, and update the README and architecture document when a public contract changes. See [Architecture](docs/architecture.md) for module boundaries and design decisions.
 
-Test observable behavior, including invalid input and relevant edge cases. Keep proposed capabilities in the architecture document until the corresponding implementation is usable. When updating a development dependency, update `package-lock.json` with npm and run the quality gate.
+Test observable behavior, including invalid input and relevant edge cases. When updating a development dependency, update `package-lock.json` with npm and run the quality gate.
+
+For changes to browser or framework behavior, build the playground with `npm run build:playground` and run `npm run test:alpine-browser` and `npm run test:playground` with Chrome available. The Livewire fixtures also require PHP and Composer. For the release verification command and external checks, use the [release guide](docs/releasing.md).
 
 ## Packed browser smoke test
 

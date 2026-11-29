@@ -22,6 +22,9 @@ const repository = fileURLToPath(new URL('../', import.meta.url))
 const publicExports = JSON.parse(
   readFileSync(join(repository, 'package.json'), 'utf8'),
 ).exports
+const publicApi = JSON.parse(
+  readFileSync(new URL('./fixtures/public-api.json', import.meta.url), 'utf8'),
+)
 const temporaryRoot = realpathSync(tmpdir())
 const consumer = mkdtempSync(join(temporaryRoot, 'quantitykit-consumer-'))
 
@@ -83,6 +86,7 @@ try {
     'package.json',
   )
   const installed = JSON.parse(readFileSync(installedManifest, 'utf8'))
+  const packageRoot = dirname(installedManifest)
   assert.deepEqual(
     installed.exports,
     publicExports,
@@ -109,9 +113,10 @@ try {
   const packedFiles = archive.files.map(({ path }) => path).sort()
   assert.deepEqual(
     packedFiles,
-    expectedFiles(dirname(installedManifest), installed.exports),
+    expectedFiles(packageRoot, installed.exports),
     'The pack should contain only public entries, reachable build chunks, source maps, and package documentation.',
   )
+  verifyPublicApi(packageRoot, installed.exports)
 
   const fixture = fileURLToPath(
     new URL('./fixtures/package-consumer.mts', import.meta.url),
@@ -147,11 +152,59 @@ try {
     stdio: 'inherit',
   })
   process.stdout.write(
-    'Verified packed entries and notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
+    'Verified the packed public API, notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
   )
 } finally {
   assert.equal(dirname(realpathSync(consumer)), temporaryRoot)
   rmSync(consumer, { recursive: true, force: true, maxRetries: 3 })
+}
+
+function verifyPublicApi(packageRoot, exports) {
+  const entries = Object.keys(exports).sort()
+  assert.deepEqual(entries, Object.keys(publicApi).sort())
+  const specifiers = entries.map((entry) => packageName + entry.slice(1))
+  const output = execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `const specifiers = JSON.parse(process.argv[1])
+       const names = await Promise.all(specifiers.map(async (name) =>
+         Object.keys(await import(name)).sort()))
+       process.stdout.write(JSON.stringify(names))`,
+      JSON.stringify(specifiers),
+    ],
+    { cwd: consumer, encoding: 'utf8' },
+  )
+  const runtimeExports = JSON.parse(output)
+  const declarationPaths = entries.map((entry) =>
+    join(packageRoot, exports[entry].types),
+  )
+  const program = ts.createProgram(declarationPaths, {
+    module: ts.ModuleKind.NodeNext,
+    target: ts.ScriptTarget.ES2020,
+    types: [],
+  })
+  const checker = program.getTypeChecker()
+  for (const [index, entry] of entries.entries()) {
+    const expected = publicApi[entry]
+    assert.deepEqual(
+      runtimeExports[index],
+      expected.runtime,
+      `${entry} runtime API`,
+    )
+    const declaration = program.getSourceFile(declarationPaths[index])
+    const symbol = declaration && checker.getSymbolAtLocation(declaration)
+    assert.ok(symbol, `Expected a declaration module for ${entry}.`)
+    const names = checker
+      .getExportsOfModule(symbol)
+      .map((item) => item.getName())
+    assert.deepEqual(
+      names.sort(),
+      [...expected.runtime, ...expected.types].sort(),
+      `${entry} declaration API`,
+    )
+  }
 }
 
 function expectedFiles(packageRoot, exports) {
