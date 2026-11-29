@@ -1,13 +1,29 @@
+import { convertWithRegistry } from '../conversion/convert.js'
+import { QuantityKitConversionError } from '../conversion/errors.js'
 import type { LocaleDefinition } from '../locales/types.js'
+import type { NumericInput } from '../numeric/types.js'
+import {
+  requireUnitRegistry,
+  resolveRegistryUnit,
+} from '../registry/registry.js'
+import type {
+  ConversionResult,
+  ConversionSettings,
+  ExternalUnitId,
+  RegisteredUnit,
+  UnitReference,
+  UnitRegistry,
+} from '../registry/types.js'
 import { isCanonicalUnitId } from '../registry/unit-id.js'
 import { createSpellingOperations } from '../spelling/spelling.js'
 import type { SpellingOperations } from '../spelling/types.js'
 import { QuantityKitConfigurationError } from './configuration-error.js'
 
-export type ExternalUnitId = string | number
+export type { ExternalUnitId } from '../registry/types.js'
 
 export interface QuantityKitOptions {
   readonly locale?: string
+  readonly registry?: UnitRegistry
   readonly locales?: readonly LocaleDefinition[]
   readonly unitAliases?: readonly (readonly [
     externalId: ExternalUnitId,
@@ -18,6 +34,13 @@ export interface QuantityKitOptions {
 export interface QuantityKit extends SpellingOperations {
   readonly locale: string
   readonly getUnitAlias: (externalId: ExternalUnitId) => string | undefined
+  readonly resolveUnit: (reference: UnitReference) => RegisteredUnit
+  readonly convert: (
+    input: NumericInput,
+    from: UnitReference,
+    to: UnitReference,
+    options?: ConversionSettings,
+  ) => ConversionResult
 }
 
 export function createQuantityKit(
@@ -55,12 +78,69 @@ export function createQuantityKit(
     )
   }
   const spelling = createSpellingOperations(locale, localeDefinitions?.value)
+  const registrySetting = Object.getOwnPropertyDescriptor(options, 'registry')
+  if (
+    registrySetting &&
+    !Object.prototype.hasOwnProperty.call(registrySetting, 'value')
+  ) {
+    throw new QuantityKitConversionError(
+      'INVALID_REGISTRY',
+      'The registry option must be a data property.',
+    )
+  }
+  const registry =
+    registrySetting?.value === undefined
+      ? undefined
+      : requireUnitRegistry(registrySetting.value)
+  if (registry !== undefined) checkRegistryAliases(registry, aliases)
+  const getUnitAlias = (externalId: ExternalUnitId) => aliases.get(externalId)
 
-  return Object.freeze({
+  return Object.freeze<QuantityKit>({
     locale,
-    getUnitAlias: (externalId: ExternalUnitId) => aliases.get(externalId),
+    getUnitAlias,
+    resolveUnit: (reference) =>
+      resolveRegistryUnit(
+        configuredRegistry(registry),
+        reference,
+        getUnitAlias,
+      ),
+    convert: (input, from, to, settings) =>
+      convertWithRegistry(
+        configuredRegistry(registry),
+        input,
+        from,
+        to,
+        settings,
+        getUnitAlias,
+      ),
     ...spelling,
   })
+}
+
+function configuredRegistry(registry: UnitRegistry | undefined): UnitRegistry {
+  if (registry === undefined) {
+    throw new QuantityKitConversionError(
+      'REGISTRY_REQUIRED',
+      'Configure a unit registry to resolve or convert units.',
+    )
+  }
+  return registry
+}
+
+function checkRegistryAliases(
+  registry: UnitRegistry,
+  aliases: ReadonlyMap<ExternalUnitId, string>,
+): void {
+  for (const [alias, target] of aliases) {
+    const unit = typeof alias === 'string' ? registry.getUnit(alias) : undefined
+    const existing = unit?.id ?? registry.getAlias(alias)
+    if (existing !== undefined && existing !== target) {
+      throw new QuantityKitConversionError(
+        'AMBIGUOUS_UNIT',
+        'An instance alias conflicts with a canonical unit or registry alias.',
+      )
+    }
+  }
 }
 
 function readLocale(value: unknown): string {

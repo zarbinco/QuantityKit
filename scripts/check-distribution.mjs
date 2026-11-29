@@ -90,6 +90,12 @@ try {
     ['.'],
     'Only the root entry point is public.',
   )
+  assert.equal(installed.type, 'module', 'The package should use ESM.')
+  assert.deepEqual(
+    installed.exports['.'],
+    { types: './dist/index.d.ts', import: './dist/index.js' },
+    'The public entry point should provide ESM and its declarations.',
+  )
   for (const field of [
     'dependencies',
     'optionalDependencies',
@@ -128,7 +134,7 @@ try {
     stdio: 'inherit',
   })
   process.stdout.write(
-    'Verified the packed files, ESM entry point, and TypeScript declarations.\n',
+    'Verified the packed files, ESM entry point, TypeScript declarations, and registry-backed conversions.\n',
   )
 } finally {
   assert.equal(dirname(realpathSync(consumer)), temporaryRoot)

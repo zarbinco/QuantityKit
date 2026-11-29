@@ -7,6 +7,52 @@ export type {
 export { QuantityKitConfigurationError } from './core/configuration-error.js'
 export type { QuantityKitConfigurationErrorCode } from './core/configuration-error.js'
 export { isCanonicalUnitId } from './registry/unit-id.js'
+export { createUnitRegistry, resolveUnit } from './registry/registry.js'
+export { convert } from './conversion/convert.js'
+export {
+  BINARY_PREFIXES,
+  createPrefixedUnit,
+  SI_PREFIXES,
+} from './units/prefixes.js'
+export { createCompoundUnit } from './units/compounds.js'
+export type { PrefixSelection, UnitPrefix } from './units/prefixes.js'
+export type {
+  CompoundUnitDefinition,
+  CompoundUnitFactor,
+} from './units/compounds.js'
+export type { DerivedUnitIdentity } from './units/derived-unit.js'
+export { UNIT_LIMITS } from './registry/limits.js'
+export { QuantityKitConversionError } from './conversion/errors.js'
+export type { ConversionErrorCode } from './conversion/errors.js'
+export type {
+  ContextParameter,
+  ContextValue,
+  ConversionCallback,
+  ConversionCallbackInput,
+  ConversionContext,
+  ConversionDomain,
+  ConversionExactness,
+  ConversionGroup,
+  ConversionModel,
+  ConversionOptions,
+  ConversionProvenanceEntry,
+  ConversionRelationship,
+  ConversionResult,
+  ConversionSettings,
+  PhysicalDimension,
+  PrefixSystem,
+  Provenance,
+  QuantityKindDefinition,
+  RegisteredConversionGroup,
+  RegisteredRelationship,
+  RegisteredUnit,
+  ResolvedContextValue,
+  StandardUnitCode,
+  UnitDefinition,
+  UnitReference,
+  UnitRegistry,
+  UnitRegistryOptions,
+} from './registry/types.js'
 export { parseNumber, inspectNumericInput } from './numeric/parse.js'
 export { normalizeDigits } from './numeric/digits.js'
 export {

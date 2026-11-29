@@ -1,0 +1,15 @@
+export const UNIT_LIMITS = /* @__PURE__ */ Object.freeze({
+  quantityKinds: 256,
+  groups: 1024,
+  units: 8192,
+  aliases: 8192,
+  relationships: 2048,
+  compoundFactors: 32,
+  dimensionExponent: 32,
+  arithmeticExponent: 16,
+  identifierLength: 128,
+  standardCodeLength: 256,
+  standardCodesPerUnit: 16,
+  contextParameters: 16,
+  metadataLength: 512,
+})

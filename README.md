@@ -2,13 +2,56 @@
 
 **Convert. Format. Spell.**
 
-QuantityKit is a precision-first TypeScript toolkit for exact numeric input, arithmetic, and number spelling in Persian, American English, and British English. Use it to validate typed amounts, preserve large numbers across JSON, and render numbers as words.
+QuantityKit is a precision-first TypeScript toolkit for exact arithmetic, registered unit conversion, and number spelling in Persian, American English, and British English. Use it to validate amounts, convert application units, preserve large numbers across JSON, and render numbers as words.
 
 The core runs locally in modern browsers and Node.js without framework or runtime package dependencies. It represents exact values as immutable, JSON-compatible rationals and applies rounding at explicit boundaries.
 
 ## Current API
 
-The package is private. The package root exports number spelling, cardinal plural selection, exact numeric operations, and instance configuration with explicit unit aliases. Unit and currency conversion, localized quantity formatting, catalogs, and framework adapters are planned.
+The package is private. It supports unit and currency relationships through application-supplied registries. Production unit and currency catalogs, localized quantity formatting, and framework adapters are planned.
+
+### Exact unit conversion
+
+```ts
+import {
+  createQuantityKit,
+  createUnitRegistry,
+  toDecimalString,
+} from '@zarbinco/quantity-kit'
+
+const registry = createUnitRegistry({
+  quantityKinds: [{ id: 'mass', dimension: { mass: 1 } }],
+  groups: [
+    { id: 'metric-mass', quantityKind: 'mass', referenceUnit: 'mass.kilogram' },
+  ],
+  units: [
+    {
+      id: 'mass.kilogram',
+      quantityKind: 'mass',
+      group: 'metric-mass',
+      model: { type: 'multiplicative', factor: '1' },
+      exactness: 'exact',
+    },
+    {
+      id: 'mass.gram',
+      quantityKind: 'mass',
+      group: 'metric-mass',
+      model: { type: 'multiplicative', factor: '0.001' },
+      exactness: 'exact',
+    },
+  ],
+})
+
+const kit = createQuantityKit({
+  registry,
+  unitAliases: [[25, 'mass.kilogram']],
+})
+const result = kit.convert('۱٬۵۰۰', 'mass.gram', 25, { inputLocale: 'fa-IR' })
+toDecimalString(result.value) // '1.5'
+result.exactness // 'exact'
+```
+
+Registries distinguish quantity kinds, dimensions, and reference groups. They support affine temperatures, reciprocal fuel economy, caller-supplied density or exchange rates, and custom nonlinear relationships. The guide also shows standard-code resolution, packaging and currency profiles, SI and binary prefixes, compound units, and error handling. [Unit Conversion guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-conversion.md)
 
 ### Numbers in words
 
@@ -103,7 +146,7 @@ isCanonicalUnitId('mass.kilogram') // true
 - `isCanonicalUnitId(value)` checks the syntax of a unit identifier. Catalog membership is outside the scope of this check.
 - `QuantityKitConfigurationError` exposes a stable `code` for invalid instance options. See the [configuration and error contracts](https://github.com/zarbinco/QuantityKit/blob/main/docs/architecture.md#public-api-and-errors) for details.
 
-Locale identifiers are validated and canonicalized using `Intl.getCanonicalLocales`. This instance locale stores a preference for future formatting and locale data. Standalone numeric functions take their own input policy.
+Locale identifiers are validated and canonicalized using `Intl.getCanonicalLocales`. This instance locale defaults the output language for spelling. Numeric and conversion input locales remain explicit.
 
 ## Local development
 

@@ -1,5 +1,16 @@
 import * as quantityKit from '@zarbinco/quantity-kit'
 import type {
+  CompoundUnitDefinition,
+  ConversionContext,
+  ConversionErrorCode,
+  ConversionOptions,
+  ConversionResult,
+  PrefixSelection,
+  StandardUnitCode,
+  UnitDefinition,
+  UnitPrefix,
+  UnitRegistry,
+  UnitRegistryOptions,
   DecimalStringOptions,
   DecimalStyle,
   ExactValue,
@@ -31,6 +42,15 @@ import type {
 } from '@zarbinco/quantity-kit'
 
 const {
+  BINARY_PREFIXES,
+  SI_PREFIXES,
+  UNIT_LIMITS,
+  QuantityKitConversionError,
+  createCompoundUnit,
+  createPrefixedUnit,
+  createUnitRegistry,
+  convert,
+  resolveUnit,
   NUMERIC_LIMITS,
   SPELLING_LIMITS,
   QuantityKitConfigurationError,
@@ -57,6 +77,15 @@ const {
 } = quantityKit
 
 const publicExports = [
+  'BINARY_PREFIXES',
+  'SI_PREFIXES',
+  'UNIT_LIMITS',
+  'QuantityKitConversionError',
+  'createCompoundUnit',
+  'createPrefixedUnit',
+  'createUnitRegistry',
+  'convert',
+  'resolveUnit',
   'NUMERIC_LIMITS',
   'SPELLING_LIMITS',
   'QuantityKitConfigurationError',
@@ -269,11 +298,170 @@ try {
     throw error
 }
 
+function definition(
+  id: string,
+  quantityKind: string,
+  group: string,
+  factor: NumericInput,
+  extras: Pick<UnitDefinition, 'prefixes' | 'symbol' | 'standardCodes'> = {},
+): UnitDefinition {
+  return {
+    id,
+    quantityKind,
+    group,
+    model: { type: 'multiplicative', factor },
+    exactness: 'exact',
+    ...extras,
+  }
+}
+
+const kilogramCode: StandardUnitCode = { scheme: 'ucum', code: 'kg' }
+const fixtureOptions: UnitRegistryOptions = {
+  quantityKinds: [
+    { id: 'mass', dimension: { mass: 1 } },
+    { id: 'volume', dimension: { length: 3 } },
+    { id: 'length', dimension: { length: 1 } },
+    { id: 'area', dimension: { length: 2 } },
+  ],
+  groups: [
+    {
+      id: 'mass',
+      quantityKind: 'mass',
+      referenceUnit: 'mass.kilogram',
+      coherentFactor: '1',
+    },
+    { id: 'volume', quantityKind: 'volume', referenceUnit: 'volume.liter' },
+    {
+      id: 'length',
+      quantityKind: 'length',
+      referenceUnit: 'length.meter',
+      coherentFactor: '1',
+    },
+    {
+      id: 'area',
+      quantityKind: 'area',
+      referenceUnit: 'area.square-meter',
+      coherentFactor: '1',
+    },
+  ],
+  units: [
+    definition('mass.kilogram', 'mass', 'mass', '1', {
+      standardCodes: [kilogramCode],
+    }),
+    definition('mass.gram', 'mass', 'mass', '0.001', {
+      prefixes: ['si'],
+      symbol: 'g',
+    }),
+    definition('volume.liter', 'volume', 'volume', '1'),
+    definition('length.meter', 'length', 'length', '1', { prefixes: ['si'] }),
+    definition('area.square-meter', 'area', 'area', '1'),
+  ],
+  aliases: [['G01', 'mass.gram']],
+  relationships: [
+    {
+      id: 'density',
+      sourceGroup: 'volume',
+      targetGroup: 'mass',
+      type: 'contextual',
+      operation: 'multiply',
+      parameter: { name: 'kilograms-per-liter', positive: true },
+      reversible: true,
+      exactness: 'exact',
+    },
+  ],
+}
+
+const baseRegistry: UnitRegistry = createUnitRegistry(fixtureOptions)
+const centi: PrefixSelection = { system: 'si', symbol: 'c' }
+const selectedPrefix: UnitPrefix | undefined = SI_PREFIXES.find(
+  ({ symbol }) => symbol === centi.symbol,
+)
+const centimeter = createPrefixedUnit(baseRegistry, 'length.meter', centi, {
+  id: 'length.centimeter',
+})
+const lengthRegistry = baseRegistry.extend({ units: [centimeter] })
+const areaDefinition: CompoundUnitDefinition = {
+  id: 'area.square-centimeter',
+  group: 'area',
+  quantityKind: 'area',
+  factors: [{ unit: 'length.centimeter', exponent: 2 }],
+}
+const squareCentimeter = createCompoundUnit(lengthRegistry, areaDefinition)
+const registry = lengthRegistry.extend({ units: [squareCentimeter] })
+const application = createQuantityKit({
+  registry,
+  unitAliases: [
+    [25, 'mass.kilogram'],
+    ['25', 'mass.gram'],
+  ],
+})
+const specifications: ConversionOptions = { registry, inputLocale: 'fa-IR' }
+const massResult: ConversionResult = convert(
+  '۱٬۵۰۰',
+  'G01',
+  kilogramCode,
+  specifications,
+)
+const supplied: ConversionContext = {
+  relationship: 'density',
+  parameters: [
+    {
+      name: 'kilograms-per-liter',
+      value: '0.8',
+      exactness: 'approximate',
+      provenance: { source: 'Measured example' },
+    },
+  ],
+}
+const volume = application.convert(1000, '25', 'volume.liter', {
+  relationship: 'density',
+  context: supplied,
+})
+
+if (
+  resolveUnit(kilogramCode, { registry }).id !== 'mass.kilogram' ||
+  resolveUnit('G01', { registry }).id !== 'mass.gram' ||
+  application.resolveUnit('25').id !== 'mass.gram' ||
+  toDecimalString(application.convert(1500, 'G01', 25).value) !== '1.5' ||
+  toDecimalString(massResult.value) !== '1.5' ||
+  massResult.exactness !== 'exact' ||
+  toDecimalString(volume.value) !== '1.25' ||
+  volume.relationship !== 'density' ||
+  volume.exactness !== 'approximate' ||
+  JSON.parse(JSON.stringify(volume)).value.numerator !== '5' ||
+  toDecimalString(
+    application.convert(1, 'area.square-meter', 'area.square-centimeter').value,
+  ) !== '10000' ||
+  selectedPrefix?.factor.denominator !== '100' ||
+  BINARY_PREFIXES.find(({ symbol }) => symbol === 'Ki')?.factor.numerator !==
+    '1024' ||
+  UNIT_LIMITS.units < 5000
+) {
+  throw new Error(
+    'The installed package did not preserve registry-backed conversion behavior.',
+  )
+}
+
+const conversionErrorCode: ConversionErrorCode = 'REGISTRY_REQUIRED'
+try {
+  instance.resolveUnit('mass.gram')
+  throw new Error('A registry-free instance unexpectedly resolved a unit.')
+} catch (error) {
+  if (
+    !(error instanceof QuantityKitConversionError) ||
+    error.code !== conversionErrorCode
+  )
+    throw error
+}
+
 for (const subpath of [
   'dist/index.js',
   'numeric',
   'spelling',
   'locales',
+  'conversion',
+  'registry',
+  'units',
   'alpine',
 ]) {
   try {

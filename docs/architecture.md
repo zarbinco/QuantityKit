@@ -2,25 +2,26 @@
 
 QuantityKit is designed for exact quantity calculations and localized presentation in browsers and Node.js. Deterministic operations use local data and caller-provided context. The core uses standard JavaScript APIs and has no framework or service dependencies.
 
-The current package provides an exact numeric engine, number spelling and cardinal plural selection for Persian and English, immutable instance configuration, and explicit unit aliases. The conversion, quantity formatting, catalog, and adapter designs describe future capabilities. See the [README](../README.md) for the public entry point and examples.
+The package provides an exact numeric engine, immutable unit registries and conversion, number spelling and cardinal plural selection for Persian and English, and isolated instance configuration. Quantity formatting, production catalogs, and framework adapters remain planned. See the [README](../README.md) for the public entry point and examples.
 
 ## Module boundaries
 
-| Module                             | Responsibility                                                                                        |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `src/index.ts` and `src/core/`     | Public exports, instance configuration, and the public error contract.                                |
-| `src/numeric/`                     | Exact values, validated numeric input, comparison, serialization, rounding, and work limits.          |
-| `src/registry/`                    | Canonical identifiers, explicit alias lookup, and validation of registry definitions.                 |
-| `src/conversion/`                  | Quantity-kind compatibility, conversion models, and required context.                                 |
-| `src/units/` and `src/currencies/` | Reference definitions, standards mappings, and currency profiles.                                     |
-| `src/locales/`                     | Built-in language rules, exact cardinal plural categories, locale resolution, and custom definitions. |
-| `src/spelling/`                    | Validation, exact display precision, text assembly, and structured results.                           |
-| `src/formatting/`                  | Unit selection, decomposition, number rendering, and assembly of text and structured parts.           |
-| `src/adapters/alpine/`             | Integration with the Alpine instance owned by the application.                                        |
+| Module                         | Responsibility                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `src/index.ts` and `src/core/` | Public exports, instance configuration, and the public error contract.                                |
+| `src/numeric/`                 | Exact values, validated numeric input, comparison, serialization, rounding, and work limits.          |
+| `src/registry/`                | Canonical identifiers, explicit alias lookup, and validation of registry definitions.                 |
+| `src/conversion/`              | Quantity-kind compatibility, conversion models, and required context.                                 |
+| `src/dimensions/`              | Normalized SI dimensional vectors and dimensional arithmetic.                                         |
+| `src/units/`                   | Prefix and compound construction from registered definitions.                                         |
+| `src/locales/`                 | Built-in language rules, exact cardinal plural categories, locale resolution, and custom definitions. |
+| `src/spelling/`                | Validation, exact display precision, text assembly, and structured results.                           |
+| `src/formatting/`              | Unit selection, decomposition, number rendering, and assembly of text and structured parts.           |
+| `src/adapters/alpine/`         | Integration with the Alpine instance owned by the application.                                        |
 
 Numeric primitives are independent of language, presentation, and unit definitions. Spelling consumes numeric values and locale definitions. Registry and conversion code may depend on numeric primitives and canonical identifiers. Reference definitions provide data to the registry and conversion engine. Formatting can coordinate numeric, registry, conversion, and locale capabilities. Framework adapters consume the public core API. Keep dependencies acyclic and add directories as they gain implementations.
 
-Prefer immutable definitions and pure operations. The `createQuantityKit` factory builds an isolated instance from validated defaults and application configuration. It defaults to `en-US` and canonicalizes the configured locale with `Intl.getCanonicalLocales`. Numeric policies, formatting preferences, and custom registry extensions can be added to this model as those capabilities become available. Per-call options should override instance defaults where the operation supports them. Copy or validate caller-owned configuration at the boundary and keep mutable lookup state private. Configuration processing must avoid prototype-sensitive object lookup and merging. Conversion definitions are data or trusted application functions. The runtime must never evaluate expression strings or log to the console by default.
+The `createQuantityKit` factory builds an isolated instance from validated defaults and application configuration. It defaults to `en-US` and canonicalizes the configured locale with `Intl.getCanonicalLocales`. Instances can share immutable registries and keep their own aliases. Copy or validate caller-owned configuration at the boundary and keep mutable lookup state private. Conversion definitions are data or trusted application functions. The runtime keeps calculation independent of presentation and application side effects.
 
 ## Numeric contract
 
@@ -30,7 +31,7 @@ The parser processes decimal text directly as an integer coefficient and scale a
 
 Rounding is an explicit operation with decimal places and a named mode. It preserves the source value and reports whether the rounded result changed its numeric value. Decimal serialization can emit exact terminating expansions, pad to fixed precision, or apply explicit rounding when requested. These operations are available independently of the QuantityKit instance. See [Numeric Values](numeric-values.md) for input syntax, error codes, and limits.
 
-Future exact conversion factors can be supplied as integers, decimal strings, or rational components that are parsed without a floating-point step. Keep approximate constants and their provenance distinct even when their stored approximations can be expressed as rationals, and carry approximation information through conversion results. Apply financial or other display precision at the presentation boundary while retaining the exact source quantity.
+Conversion factors can be supplied as exact numeric inputs and are normalized when the registry is built. Approximate relationships and contextual measurements carry their classifications and provenance even when their supplied values are represented as exact rationals. Display precision is a separate operation.
 
 ### Resource limits
 
@@ -44,11 +45,11 @@ The built-in output locales are `fa-IR`, `en-US`, and `en-GB`. American and Brit
 
 ## Unit identification and registries
 
-Use stable, namespaced canonical IDs such as `mass.gram`, `mass.kilogram`, `mass.tonne`, `length.meter`, `length.kilometer`, `area.square-meter`, `volume.liter`, `volume.milliliter`, and `currency.toman`. Canonical IDs are independent of language. `isCanonicalUnitId` checks for two dot-separated segments. Each starts with a lowercase ASCII letter and uses lowercase ASCII letters, digits, and single interior hyphens. Registry membership and conversion support will depend on registered definitions when a catalog exists.
+Use stable, namespaced canonical IDs such as `mass.gram`, `mass.kilogram`, `mass.tonne`, `length.meter`, `length.kilometer`, `area.square-meter`, `volume.liter`, `volume.milliliter`, and `currency.toman`. Canonical IDs are independent of language. `isCanonicalUnitId` checks for two dot-separated segments. Each starts with a lowercase ASCII letter and uses lowercase ASCII letters, digits, and single interior hyphens. The registry validates membership and starts with application-supplied definitions.
 
 Keep each unit's canonical ID, quantity kind, physical dimensions, standard codes, display symbols, and localized names independent. A registry can store explicit mappings to UCUM and ISO 4217 alongside application aliases. Standards mappings carry their scheme and comparison rules. Symbol case is significant for units such as `mg` and `Mg`. A bare name or symbol such as `ton`, `gallon`, `ounce`, `dollar`, or `$` requires an explicit mapping or an ambiguity outcome. Locale preferences alone do not identify a unit.
 
-Applications can assign external identifiers such as `25`, `KG01`, or `weight_kg` to `mass.kilogram`, and `100` to `currency.toman`. Aliases are scoped to an instance or, in future registry operations, an explicitly supplied registry context. Numeric aliases must be safe JavaScript integers, with `0` and `-0` treated as the same key. String aliases must contain a non-whitespace character and compare exactly, including case, spacing, and leading zeros. The number `25` and the string `"25"` are separate keys. Configuration rejects duplicate keys. When aliases come from a database or a form, the application controls any normalization before supplying the key. `getUnitAlias` returns the target of an explicit alias or `undefined` if the key is absent.
+Applications can assign external identifiers such as `25`, `KG01`, or `weight_kg` to `mass.kilogram`, and `100` to `currency.toman`. Aliases are scoped to an instance or its explicitly supplied registry. Numeric aliases must be safe JavaScript integers, with `0` and `-0` treated as the same key. String aliases must contain a non-whitespace character and compare exactly, including case, spacing, and leading zeros. The number `25` and the string `"25"` are separate keys. Configuration rejects duplicate keys and conflicting canonical or registry mappings. `getUnitAlias` returns an instance mapping or `undefined` if absent. `resolveUnit` also checks registry membership.
 
 ## Conversion models
 
@@ -62,9 +63,9 @@ Use both physical dimensions and quantity kinds when determining compatibility. 
 | Context-dependent | Validate caller-supplied density for mass-to-volume conversion, package sizes for counts, or exchange rates. |
 | Nonlinear         | Use a registered, deterministic function with declared input domain, precision, and context requirements.    |
 
-An exact definition has a known exact relationship. An approximate definition records the source and any known accuracy information. A context-dependent definition identifies the data the caller must supply and records which definition or profile was used. Context determines applicability, and the supplied values determine whether the result is exact or approximate. Reject missing or mismatched context. When equivalent paths exist, use a documented rule or an explicit path to make the chosen conversion repeatable. Track precision across the path and round once at the requested boundary.
+Each ordinary group has one exact factor-one reference unit. Conversion first checks domains, then uses the source and target relationships to that basis. Cross-group conversion uses one registered bridge and requires a relationship identifier when multiple direct bridges apply. Contextual and nonlinear bridges validate required values, units, and applicability before execution. Declared approximation in the applied relationships or context propagates to the result. The result retains the unrounded value and provenance.
 
-Compound units should be composed from validated definitions with powers and products or quotients. Apply a prefix and exponent according to that unit's rules and preserve quantity-kind checks when resolving the compound. Affine, reciprocal, or application-defined transformations require explicit composition rules before the registry can use them in compounds.
+Compound construction requires an explicit coherent factor for each participating reference group. The constructor combines multiplicative scales and dimensional exponents, checks the declared kind's dimensions, and normalizes to the target group's reference scale. Prefix factors apply before powers. See [Unit Conversion](unit-conversion.md) for registration, models, domain rules, and construction examples.
 
 ## Formatting and localization
 
@@ -102,9 +103,11 @@ Currency identifiers and standard codes define identity. Localized names and sym
 
 ## Public API and errors
 
-The package root exposes numeric, number-spelling, plural, configuration, and alias operations. Planned workflows include `resolveUnit` for registry-backed resolution, `convert` for a single target, `decompose` for mixed units, and `formatQuantity` for presentation. For example, a future call to `kit.convert('1500', 'mass.gram', 'mass.kilogram')` could return a structured exact quantity for reuse by `kit.formatQuantity`. The signature and return shape remain design examples.
+The package root exposes numeric, spelling, plural, registry, conversion, prefix, and compound operations. A registry-backed `kit.convert` provides an exact structured quantity for later presentation. Decomposition and quantity formatting remain planned.
 
 Configuration violations use stable, machine-readable `QuantityKitConfigurationError` codes. A missing alias is a normal lookup outcome. Strict numeric operations use `QuantityKitNumericError` for invalid values and impossible operations. Number spelling reuses these errors and adds `QuantityKitSpellingError` for locale and rendering failures. Inspection surfaces expected input and rendering failures as data. Invalid options and unexpected exceptions propagate. Future framework adapters can translate ordinary failures into UI behavior while retaining the exact value when valid.
+
+`QuantityKitConversionError` covers registry validation, resolution, domain, context, and conversion-path errors. Exact arithmetic preserves the numeric error contract. Unexpected trusted callback exceptions propagate.
 
 | Configuration error code | Condition                                                             |
 | ------------------------ | --------------------------------------------------------------------- |
