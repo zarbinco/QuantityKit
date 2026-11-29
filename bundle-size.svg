@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="780" height="442" viewBox="0 0 780 442" role="img" aria-labelledby="bundle-title bundle-description" xml:lang="en">
   <title id="bundle-title">Browser bundle size</title>
-  <desc id="bundle-description">@zarbinco/quantity-kit v1.0.0 · 812c82e minified and gzipped browser bundles in decimal kilobytes. Digit normalization measures 0.3 kB. Exact arithmetic measures 2.61 kB. Number-to-words measures 7.96 kB. Registry and unit conversion measures 9.04 kB. Alpine number-only integration measures 13.84 kB. Alpine with mass formatting measures 38.09 kB. Alpine with the complete standard catalog measures 48.18 kB. Each row is an independent import scenario. Sizes are not cumulative. Host Alpine.js and Livewire runtimes are excluded.</desc>
+  <desc id="bundle-description">@zarbinco/quantity-kit v1.0.1 · 823007a minified and gzipped browser bundles in decimal kilobytes. Digit normalization measures 0.3 kB. Exact arithmetic measures 2.61 kB. Number-to-words measures 7.96 kB. Registry and unit conversion measures 9.04 kB. Alpine number-only integration measures 13.84 kB. Alpine with mass formatting measures 38.09 kB. Alpine with the complete standard catalog measures 48.18 kB. Each row is an independent import scenario. Sizes are not cumulative. Host Alpine.js and Livewire runtimes are excluded.</desc>
   <style>
     :root { color-scheme: light dark; }
     text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
@@ -35,7 +35,7 @@
   <rect class="surface" x="0.5" y="0.5" width="779" height="441" rx="8"/>
   <text class="primary heading" x="28" y="45">Browser bundle size</text>
   <text class="secondary note" x="28" y="69">Minified + Gzip</text>
-  <text class="secondary metric" x="752" y="69" text-anchor="end">v1.0.0 · 812c82e</text>
+  <text class="secondary metric" x="752" y="69" text-anchor="end">v1.0.1 · 823007a</text>
   <path class="divider" d="M 28 89 H 752"/>
   <g data-workload="digit-normalization">
     <text class="primary label" x="28" y="121">Digit normalization</text>

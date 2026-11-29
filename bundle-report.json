@@ -1,7 +1,7 @@
 {
   "packageName": "@zarbinco/quantity-kit",
-  "packageVersion": "1.0.0",
-  "sourceCommit": "812c82ee28784097f83926464145dfc7994b1488",
+  "packageVersion": "1.0.1",
+  "sourceCommit": "823007a7f26967efe15b47fe02c4f656e597e24b",
   "nodeVersion": "v26.13.1",
   "bundler": {
     "name": "Rolldown",
@@ -9,14 +9,14 @@
   },
   "target": "es2020",
   "methodology": "Independent public imports from the npm-packed package, installed offline. Each workload emits one browser ES2020 ESM without sourcemaps chunk. Host runtimes are excluded. Sizes are UTF-8 bytes and Node.js gzip bytes.",
-  "packedBytes": 218084,
-  "unpackedBytes": 888945,
+  "packedBytes": 217748,
+  "unpackedBytes": 888964,
   "variants": [
     {
       "id": "digit-normalization",
       "label": "Digit normalization",
       "rawBytes": 669,
-      "rawGzipBytes": 444,
+      "rawGzipBytes": 445,
       "minifiedBytes": 362,
       "minifiedGzipBytes": 302
     },
@@ -32,7 +32,7 @@
       "id": "number-spelling",
       "label": "Number-to-words",
       "rawBytes": 42193,
-      "rawGzipBytes": 10476,
+      "rawGzipBytes": 10475,
       "minifiedBytes": 22600,
       "minifiedGzipBytes": 7961
     },
@@ -40,7 +40,7 @@
       "id": "registry-conversion",
       "label": "Registry and unit conversion",
       "rawBytes": 52702,
-      "rawGzipBytes": 11962,
+      "rawGzipBytes": 11963,
       "minifiedBytes": 28129,
       "minifiedGzipBytes": 9038
     },
@@ -48,7 +48,7 @@
       "id": "mass-catalog",
       "label": "Mass catalog",
       "rawBytes": 20229,
-      "rawGzipBytes": 5783,
+      "rawGzipBytes": 5784,
       "minifiedBytes": 10896,
       "minifiedGzipBytes": 4347
     },
@@ -64,7 +64,7 @@
       "id": "selected-currencies",
       "label": "Selected ordinary currencies",
       "rawBytes": 16688,
-      "rawGzipBytes": 5623,
+      "rawGzipBytes": 5624,
       "minifiedBytes": 10113,
       "minifiedGzipBytes": 4761
     },
@@ -72,7 +72,7 @@
       "id": "unit-localization",
       "label": "Unit localization",
       "rawBytes": 94360,
-      "rawGzipBytes": 24413,
+      "rawGzipBytes": 24414,
       "minifiedBytes": 62407,
       "minifiedGzipBytes": 20484
     },
@@ -88,7 +88,7 @@
       "id": "standard-catalog",
       "label": "Complete standard catalog",
       "rawBytes": 105944,
-      "rawGzipBytes": 24658,
+      "rawGzipBytes": 24659,
       "minifiedBytes": 61767,
       "minifiedGzipBytes": 19500
     },
@@ -96,7 +96,7 @@
       "id": "formatting-mass",
       "label": "Formatting with mass catalog",
       "rawBytes": 189910,
-      "rawGzipBytes": 46432,
+      "rawGzipBytes": 46435,
       "minifiedBytes": 114630,
       "minifiedGzipBytes": 36439
     },
@@ -104,7 +104,7 @@
       "id": "formatting-selected-currencies",
       "label": "Formatting with selected currencies",
       "rawBytes": 198378,
-      "rawGzipBytes": 49403,
+      "rawGzipBytes": 49404,
       "minifiedBytes": 120393,
       "minifiedGzipBytes": 39242
     },
@@ -112,7 +112,7 @@
       "id": "formatting-mixed-duration",
       "label": "Mixed-unit formatting with duration catalog",
       "rawBytes": 188444,
-      "rawGzipBytes": 46059,
+      "rawGzipBytes": 46060,
       "minifiedBytes": 113730,
       "minifiedGzipBytes": 36096
     },
@@ -120,7 +120,7 @@
       "id": "formatting-custom-localizer",
       "label": "Formatting with mass catalog and custom localizer",
       "rawBytes": 140185,
-      "rawGzipBytes": 33091,
+      "rawGzipBytes": 33092,
       "minifiedBytes": 76180,
       "minifiedGzipBytes": 23753
     },
@@ -128,7 +128,7 @@
       "id": "formatting-standard",
       "label": "Formatting with complete standard catalog",
       "rawBytes": 245116,
-      "rawGzipBytes": 58761,
+      "rawGzipBytes": 58762,
       "minifiedBytes": 148841,
       "minifiedGzipBytes": 46635
     },
@@ -136,7 +136,7 @@
       "id": "alpine-number-only",
       "label": "Alpine number-only integration",
       "rawBytes": 78913,
-      "rawGzipBytes": 18646,
+      "rawGzipBytes": 18647,
       "minifiedBytes": 42286,
       "minifiedGzipBytes": 13837
     },
@@ -144,7 +144,7 @@
       "id": "alpine-custom-registry-localizer",
       "label": "Alpine adapter with custom registry and localizer",
       "rawBytes": 138231,
-      "rawGzipBytes": 31977,
+      "rawGzipBytes": 31978,
       "minifiedBytes": 75525,
       "minifiedGzipBytes": 23167
     },
@@ -152,7 +152,7 @@
       "id": "alpine-mass",
       "label": "Alpine with mass formatting",
       "rawBytes": 199594,
-      "rawGzipBytes": 48696,
+      "rawGzipBytes": 48697,
       "minifiedBytes": 120003,
       "minifiedGzipBytes": 38090
     },
@@ -160,7 +160,7 @@
       "id": "alpine-selected-currencies",
       "label": "Alpine adapter with selected currency formatting",
       "rawBytes": 208045,
-      "rawGzipBytes": 51650,
+      "rawGzipBytes": 51651,
       "minifiedBytes": 125768,
       "minifiedGzipBytes": 40900
     },
@@ -168,7 +168,7 @@
       "id": "alpine-standard",
       "label": "Alpine with the complete standard catalog",
       "rawBytes": 254807,
-      "rawGzipBytes": 61029,
+      "rawGzipBytes": 61030,
       "minifiedBytes": 154242,
       "minifiedGzipBytes": 48179
     }
