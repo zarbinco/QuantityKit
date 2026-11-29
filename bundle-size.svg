@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="442" viewBox="0 0 780 442" role="img" aria-labelledby="bundle-title bundle-description" xml:lang="en">
+  <title id="bundle-title">Browser bundle size</title>
+  <desc id="bundle-description">@zarbinco/quantity-kit v1.0.0 · 812c82e minified and gzipped browser bundles in decimal kilobytes. Digit normalization measures 0.3 kB. Exact arithmetic measures 2.61 kB. Number-to-words measures 7.96 kB. Registry and unit conversion measures 9.04 kB. Alpine number-only integration measures 13.84 kB. Alpine with mass formatting measures 38.09 kB. Alpine with the complete standard catalog measures 48.18 kB. Each row is an independent import scenario. Sizes are not cumulative. Host Alpine.js and Livewire runtimes are excluded.</desc>
+  <style>
+    :root { color-scheme: light dark; }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .surface { fill: #ffffff; stroke: #d0d7de; }
+    .primary { fill: #202a35; }
+    .secondary { fill: #475569; }
+    .divider { stroke: #d0d7de; }
+    .track { fill: #e7edf4; }
+    .bar { fill: #2568a7; }
+    .heading { font-size: 25px; font-weight: 650; }
+    .label { font-size: 15px; font-weight: 550; }
+    .note { font-size: 13px; }
+    .metric { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 14px; }
+    @media (max-width: 520px) {
+      .heading { font-size: 30px; }
+      .label, .metric { font-size: 22px; }
+      .note { font-size: 17px; }
+      .track, .bar {
+        height: 6px;
+        transform: matrix(2.4377104377104377, 0, 0, 1, -847.1380471380471, 18);
+      }
+    }
+    @media (prefers-color-scheme: dark) {
+      .surface { fill: #0d1117; stroke: #30363d; }
+      .primary { fill: #f0f6fc; }
+      .secondary { fill: #a4b2c2; }
+      .divider { stroke: #30363d; }
+      .track { fill: #263447; }
+      .bar { fill: #6ca8ed; }
+    }
+  </style>
+  <rect class="surface" x="0.5" y="0.5" width="779" height="441" rx="8"/>
+  <text class="primary heading" x="28" y="45">Browser bundle size</text>
+  <text class="secondary note" x="28" y="69">Minified + Gzip</text>
+  <text class="secondary metric" x="752" y="69" text-anchor="end">v1.0.0 · 812c82e</text>
+  <path class="divider" d="M 28 89 H 752"/>
+  <g data-workload="digit-normalization">
+    <text class="primary label" x="28" y="121">Digit normalization</text>
+    <rect class="track" x="359" y="110" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="110" width="1.8616824757674506" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="121" text-anchor="end">0.3 kB</text>
+  </g>
+  <g data-workload="exact-arithmetic">
+    <text class="primary label" x="28" y="160">Exact arithmetic</text>
+    <rect class="track" x="359" y="149" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="149" width="16.064716992880715" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="160" text-anchor="end">2.61 kB</text>
+  </g>
+  <g data-workload="number-spelling">
+    <text class="primary label" x="28" y="199">Number-to-words</text>
+    <rect class="track" x="359" y="188" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="188" width="49.075676124452556" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="199" text-anchor="end">7.96 kB</text>
+  </g>
+  <g data-workload="registry-conversion">
+    <text class="primary label" x="28" y="238">Registry and unit conversion</text>
+    <rect class="track" x="359" y="227" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="227" width="55.71485501982192" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="238" text-anchor="end">9.04 kB</text>
+  </g>
+  <g data-workload="alpine-number-only">
+    <text class="primary label" x="28" y="277">Alpine number-only integration</text>
+    <rect class="track" x="359" y="266" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="266" width="85.29834575229872" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="277" text-anchor="end">13.84 kB</text>
+  </g>
+  <g data-workload="alpine-mass">
+    <text class="primary label" x="28" y="316">Alpine with mass formatting</text>
+    <rect class="track" x="359" y="305" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="305" width="234.806243384047" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="316" text-anchor="end">38.09 kB</text>
+  </g>
+  <g data-workload="alpine-standard">
+    <text class="primary label" x="28" y="355">Alpine with the complete standard catalog</text>
+    <rect class="track" x="359" y="344" width="297" height="12" rx="3"/>
+    <rect class="bar" x="359" y="344" width="297" height="12" rx="3"/>
+    <text class="primary metric" x="752" y="355" text-anchor="end">48.18 kB</text>
+  </g>
+  <path class="divider" d="M 28 375 H 752"/>
+  <text class="secondary note" x="28" y="394">Each row is an independent import scenario. Sizes are not cumulative.</text>
+  <text class="secondary note" x="28" y="413">Host Alpine.js and Livewire runtimes are excluded.</text>
+</svg>
