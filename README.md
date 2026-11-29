@@ -6,7 +6,13 @@ QuantityKit is a TypeScript toolkit for exact unit conversion, number-to-words, 
 
 ## Installation
 
-The npm package is currently private. From the repository, build a tarball for local use:
+For the public release, install from npm once version 1.0.0 has been published.
+
+```sh
+npm install @zarbinco/quantity-kit
+```
+
+To try the package locally before publication, build a tarball from the repository.
 
 ```sh
 npm ci
@@ -14,7 +20,7 @@ npm run build
 npm pack
 ```
 
-In a separate application, run `npm install /path/to/zarbinco-quantity-kit-1.0.0.tgz` with the path to the generated archive. Once the package is published, install from the public registry with `npm install @zarbinco/quantity-kit`.
+In a separate application, run `npm install /path/to/zarbinco-quantity-kit-1.0.0.tgz` with the path to the generated archive.
 
 ## Number-to-words
 
@@ -22,6 +28,7 @@ In a separate application, run `npm install /path/to/zarbinco-quantity-kit-1.0.0
 import { spellNumber } from '@zarbinco/quantity-kit'
 
 spellNumber('1500', { locale: 'fa-IR' }) // 'هزار و پانصد'
+spellNumber('1500', { locale: 'en-US' }) // 'one thousand five hundred'
 ```
 
 Output locale and input parsing are independent. See the [number spelling guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/number-spelling.md) for decimal wording, natural fractions, and custom locales.
@@ -34,11 +41,15 @@ import { createCatalogRegistry } from '@zarbinco/quantity-kit/catalog'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
 
 const registry = createCatalogRegistry({ catalogs: [massCatalog] })
-const kit = createQuantityKit({ registry })
+const kit = createQuantityKit({
+  registry,
+  unitAliases: [[25, 'mass.kilogram']],
+})
 const conversion = kit.convert('1500', 'mass.gram', 'mass.kilogram')
 
 toDecimalString(conversion.value) // '1.5'
 conversion.exactness // 'exact'
+kit.resolveUnit(25).id // 'mass.kilogram'
 ```
 
 Register custom units and map application identifiers such as database IDs to canonical units. Conversion supports multiplicative, affine, reciprocal, contextual, and caller-defined nonlinear relationships. [Unit conversion guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-conversion.md)
@@ -46,13 +57,16 @@ Register custom units and map application identifiers such as database IDs to ca
 ## Quantity formatting
 
 ```ts
-import { createQuantityKit } from '@zarbinco/quantity-kit'
+import { createQuantityKit, toDecimalString } from '@zarbinco/quantity-kit'
 import { createCatalogRegistry } from '@zarbinco/quantity-kit/catalog'
 import { createIranianRialTomanCatalog } from '@zarbinco/quantity-kit/catalog/currency'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
 import { createQuantityFormatter } from '@zarbinco/quantity-kit/formatting'
 
-const iranian = createIranianRialTomanCatalog({ aliases: true })
+const iranian = createIranianRialTomanCatalog({
+  aliases: true,
+  legacyIrrAlias: true,
+})
 const registry = createCatalogRegistry({ catalogs: [massCatalog, iranian] })
 const kit = createQuantityKit({ registry, locale: 'fa-IR' })
 const formatter = createQuantityFormatter({ kit })
@@ -66,6 +80,12 @@ formatter.formatQuantity('1500', 'g', {
 formatter.formatQuantity('1250000', 'TOMAN', {
   numberStyle: 'words',
 }) // 'یک میلیون و دویست و پنجاه هزار تومان'
+
+formatter.formatQuantity('1250000', 'TOMAN', {
+  numberStyle: 'compact',
+}) // '۱٫۲۵ میلیون تومان'
+
+toDecimalString(kit.convert('10000', 'IRR', 'TOMAN').value) // '1000'
 ```
 
 The Iranian profile explicitly supplies the rial-to-toman relationship for this application. Currency exchange between different currencies requires a relationship and a caller-provided rate. Use `formatQuantityDetailed` when you need exact values, rounding status, direction, or display parts alongside the text. [Formatting guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/quantity-formatting.md) · [Currency profiles and data](https://github.com/zarbinco/QuantityKit/blob/main/docs/currency-data.md)
@@ -104,6 +124,8 @@ Import selected catalogs to keep browser bundles small, or use `createStandardRe
 
 Pass numeric strings, BigInts, or safe integer JavaScript numbers. Exact results use immutable, JSON-compatible rational values with string numerators and denominators. Choose a rounding mode when a value cannot fit a requested fixed precision without rounding. [Numeric values, rounding, and limits](https://github.com/zarbinco/QuantityKit/blob/main/docs/numeric-values.md)
 
+`getCurrencyMetadata` exposes `displayDecimalPlaces` for optional presentation decisions. Ordinary values come from CLDR, and metadata-only records return `null`. The formatter applies its explicit precision and rounding options. Named subdivisions use independently documented conversion factors. [Currency metadata and display precision](https://github.com/zarbinco/QuantityKit/blob/main/docs/currency-data.md#display-precision)
+
 ## Playground
 
 Run `npm ci` followed by `npm run playground`. The playground serves locally at `http://127.0.0.1:4173/` and lets you try interactive inputs, contextual conversions, formatting options, and structured output. [Playground guide](https://github.com/zarbinco/QuantityKit/blob/main/playground/README.md)
@@ -116,4 +138,4 @@ The built package provides ES2020 ESM and TypeScript declarations. Browsers need
 
 ## License
 
-Project license metadata is `UNLICENSED` pending owner approval. Third-party data and attribution are described in the [third-party notices](https://github.com/zarbinco/QuantityKit/blob/main/THIRD_PARTY_NOTICES.md).
+Original QuantityKit source is available under the [MIT License](LICENSE). Third-party data remains subject to its applicable licenses and attribution requirements. [Third-party notices](THIRD_PARTY_NOTICES.md)

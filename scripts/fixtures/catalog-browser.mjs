@@ -138,14 +138,17 @@ function runChecks() {
     'Fixed currency subdivision',
   )
   equal(
-    getCurrencyMetadata('BHD')?.minorUnitExponent,
+    getCurrencyMetadata('BHD')?.displayDecimalPlaces,
     3,
-    'Currency precision metadata',
+    'CLDR display precision',
   )
+  const rialMetadata = getCurrencyMetadata('IRR')
+  equal(rialMetadata?.displayDecimalPlaces, 0, 'CLDR rial display precision')
+  equal('minorUnitExponent' in rialMetadata, false, 'Obsolete metadata field')
   equal(
-    getCurrencyMetadata('XAU')?.minorUnitExponent,
+    getCurrencyMetadata('XAU')?.displayDecimalPlaces,
     null,
-    'Special-purpose metadata',
+    'Metadata-only display precision',
   )
   equal(registry.getUnit('currency.xau'), undefined, 'Metadata-only code')
 

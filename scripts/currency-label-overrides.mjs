@@ -1,4 +1,5 @@
 // Established labels and symbols are preserved when source data expands.
+// Metadata-only overrides use names from the Czech codebook or their English renderings.
 export const currencyLabelOverrides = {
   AED: {
     name: 'UAE Dirham',
@@ -244,14 +245,8 @@ export const currencyLabelOverrides = {
     en: ['US dollar', 'US dollars'],
     symbol: 'US$',
   },
-  USN: {
-    name: 'US Dollar (Next day)',
-  },
   XAD: {
     name: 'Arab Accounting Dinar',
-  },
-  XAU: {
-    name: 'Gold',
   },
   XDR: {
     name: 'Special Drawing Right',

@@ -36,7 +36,8 @@ export async function verifyLivewire(origin) {
 
   try {
     await page.command('Network.enable')
-    await page.command('Page.navigate', { url: origin }, 45_000)
+    // The first Laravel request can take longer while PHP loads a fresh fixture.
+    await page.command('Page.navigate', { url: origin }, 90_000)
     await waitText(page, 'primary-words', initialWords, 45_000)
     await waitText(page, 'secondary-words', 'پانصد تومان')
     assert.equal(await readValue(page, 'primary-amount'), '1250')

@@ -3,8 +3,8 @@
 ## Prepare the candidate
 
 1. Confirm the package name `@zarbinco/quantity-kit`, the target version, matching package and lockfile metadata, and the intended public entry points. Read the [public API and error contracts](architecture.md#public-api-and-errors) and review the [changelog](../CHANGELOG.md).
-2. Obtain the owner's approval for the project license and copyright attribution. MIT is the recommended project license. When approved, add the authorized license text, set its SPDX identifier in the manifest and lockfile, and update the distribution test to expect the exact license filename.
-3. Verify third-party redistribution permissions and required attribution. Record written clearance or independently licensed evidence for the selected ISO minor-unit fields and assembled currency dataset. Keep the package private while this clearance or project license approval is outstanding. Review the [currency data sources](currency-data.md#source-and-update-procedure) and [notices](../THIRD_PARTY_NOTICES.md).
+2. Verify that the original source carries the approved MIT license and the approved Zarbinco attribution. Confirm the manifest, lockfile, and packed license agree. [Project license](../LICENSE)
+3. Verify the licenses and attribution for the actual distributed data. Confirm the selected currency records come from the pinned CLDR inputs, attributed ČSÚ mappings, and QuantityKit's selection and classification policy. Keep the package private while any required technical or licensing check is blocked. [Currency data sources](currency-data.md#source-and-update-procedure) · [Third-party notices](../THIRD_PARTY_NOTICES.md)
 4. With a supported Node.js version, npm, Chrome, PHP, and Composer available, run the quality checks below. Review them along with the coverage, actual browser results, and the bundle report. Use the [Livewire fixture instructions](livewire.md#run-the-browser-fixtures) for PHP prerequisites.
 5. Run the npm dependency checks and both Composer fixture audits. Verify the pinned input hashes, rerun the [currency metadata verifier](currency-data.md#source-and-update-procedure), and compare the codes with the dated ČSÚ workbook. Inspect bundles, declarations, and embedded source-map content for unintended inputs. Record failed or unavailable checks when reviewing the results.
 
@@ -13,6 +13,7 @@ npm ci
 npm run release:check
 npm audit --json
 npm audit --omit=dev --json
+npm audit signatures --json
 composer --working-dir=scripts/fixtures/livewire/3 audit --locked --format=json
 composer --working-dir=scripts/fixtures/livewire/4 audit --locked --format=json
 ```
@@ -35,20 +36,19 @@ npm view @zarbinco/quantity-kit --json --registry=https://registry.npmjs.org/
 npm view @zarbinco/quantity-kit@1.0.0 version --registry=https://registry.npmjs.org/
 ```
 
-Keep `private: true` until the owner explicitly authorizes enabling publication. Once authorized, remove the flag, confirm the approved license and public access metadata, and add the actual release date to the changelog when known. Build a new tarball and verify its contents, installation, and checksum. Run a publication dry run on that exact tarball. A successful dry run checks the local packaging path. Scope permissions and publication success require separate verification.
+After all required licensing and technical checks pass, confirm that the publication artifact has `private: false`, `license: "MIT"`, and `publishConfig.access: "public"`. Repeat the release checks and pack the final configuration. Record the exact tarball path, SHA-256, npm integrity value, and clean consumer results in the review. Record the actual release date in the changelog when known.
 
 ## Publish and verify
 
-The following commands are for the authorized maintainer. Use the exact inspected tarball and select the public registry. Complete the authorization and verification steps before executing the publishing command.
+The authorized maintainer publishes manually. Verify the checksum against the final review and use the exact inspected publication tarball.
 
 ```sh
-npm publish /path/to/release/zarbinco-quantity-kit-1.0.0.tgz --access public --registry=https://registry.npmjs.org/ --dry-run
 npm publish /path/to/release/zarbinco-quantity-kit-1.0.0.tgz --access public --registry=https://registry.npmjs.org/
 ```
 
 Verify the registry's version, package metadata, and integrity value. Install `@zarbinco/quantity-kit@1.0.0` from the public registry in a separate ESM project and try the README examples. Then follow the owner's release process to tag the matching source and publish its GitHub release. npm reserves each published name and version. Publish a new version for corrections. [npm publish](https://docs.npmjs.com/cli/v12/commands/npm-publish/)
 
-CI verifies builds and tests. For future automation, the owner may evaluate configuring an npm trusted publisher with OIDC. [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/)
+CI verifies builds and tests. Publication is a manual maintainer action.
 
 ## Versioning
 

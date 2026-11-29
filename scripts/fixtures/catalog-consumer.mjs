@@ -84,7 +84,15 @@ assert.equal(
   ),
   '1.5',
 )
-assert.ok(getCurrencyMetadata('USD'))
+const usdMetadata = getCurrencyMetadata('USD')
+assert.ok(usdMetadata)
+assert.equal(usdMetadata.displayDecimalPlaces, 2)
+assert.equal(getCurrencyMetadata('IRR')?.displayDecimalPlaces, 0)
+assert.equal(getCurrencyMetadata('XAU')?.displayDecimalPlaces, null)
+assert.equal(getCurrencyMetadata('AUD')?.numericCode, '036')
+assert.equal('minorUnitExponent' in usdMetadata, false)
+assert.ok(Object.isFrozen(usdMetadata))
+assert.deepEqual(JSON.parse(JSON.stringify(usdMetadata)), usdMetadata)
 assert.equal(
   getUnitName('length.meter', { locale: 'en-GB', value: '2' }),
   'metres',

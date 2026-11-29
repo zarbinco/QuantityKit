@@ -16,6 +16,7 @@ import {
 } from '../../src/catalog/currency-metadata.js'
 import { getUnitName } from '../../src/catalog/localization.js'
 import { currencyUnitNames } from '../../src/catalog/names/currency.js'
+import { createQuantityFormatter } from '../../src/formatting/index.js'
 import {
   convert,
   createQuantityKit,
@@ -33,10 +34,11 @@ const subdivisions = [
   ['USD', 'currency.usd-cent', 100],
 ] as const
 
-describe('ISO 4217 reference metadata', () => {
+describe('currency reference metadata', () => {
   it('reports the dated selected coverage and keeps numeric codes as three-character strings', () => {
     expect(currencyMetadataSnapshot).toMatchObject({
-      source: 'SIX ISO 4217 List One',
+      source: 'Unicode CLDR 49 and Czech Statistical Office currency codebook',
+      sourceUrl: 'https://cldr.unicode.org/downloads/cldr-49',
       publishedAt: '2026-09-17',
       cldrRelease: '49',
       coverage: 'selected',
@@ -53,8 +55,13 @@ describe('ISO 4217 reference metadata', () => {
       expect(entry.code).toMatch(/^[A-Z]{3}$/u)
       expect(entry.sourceDate).toBe(currencyMetadataSnapshot.publishedAt)
       expect(Object.isFrozen(entry)).toBe(true)
+      expect(entry).not.toHaveProperty('minorUnitExponent')
     }
     expect(Object.isFrozen(currencyMetadata)).toBe(true)
+    expect(Object.isFrozen(currencyMetadataSnapshot)).toBe(true)
+    expect(JSON.parse(JSON.stringify(currencyMetadata))).toEqual(
+      currencyMetadata,
+    )
     expect(getCurrencyMetadata('AUD')?.numericCode).toBe('036')
     expect(getCurrencyMetadata('AMD')?.numericCode).toBe('051')
     expect(getCurrencyMetadata('usd')).toBeUndefined()
@@ -72,37 +79,60 @@ describe('ISO 4217 reference metadata', () => {
     ['KWD', 3, 'currency'],
     ['BHD', 3, 'currency'],
     ['TND', 3, 'currency'],
-    ['IRR', 2, 'currency'],
-    ['CLF', 4, 'accounting-unit'],
-    ['USN', 2, 'fund'],
-    ['XAD', 2, 'fund'],
+    ['CLF', null, 'accounting-unit'],
+    ['USN', null, 'fund'],
+    ['XAD', null, 'fund'],
     ['XAU', null, 'precious-metal'],
     ['XDR', null, 'special-purpose'],
     ['XTS', null, 'testing'],
     ['XXX', null, 'no-currency'],
   ] as const)(
-    'reports the source exponent and classification for %s',
-    (code, minorUnitExponent, classification) => {
+    'reports the display precision and classification for %s',
+    (code, displayDecimalPlaces, classification) => {
       expect(getCurrencyMetadata(code)).toMatchObject({
         code,
-        minorUnitExponent,
+        displayDecimalPlaces,
         classification,
       })
     },
   )
 
   it.each([
-    ['BYN', '933'],
-    ['SLE', '925'],
-    ['SVC', '222'],
-    ['XCG', '532'],
-    ['ZWG', '924'],
-  ])(
+    'AFN',
+    'ALL',
+    'COP',
+    'HUF',
+    'IDR',
+    'IQD',
+    'IRR',
+    'KPW',
+    'LAK',
+    'LBP',
+    'MGA',
+    'MMK',
+    'SOS',
+    'SYP',
+    'YER',
+  ])('uses the CLDR display precision of zero for %s', (code) => {
+    expect(getCurrencyMetadata(code)).toMatchObject({
+      displayDecimalPlaces: 0,
+      classification: 'currency',
+    })
+  })
+
+  it.each([
+    ['BYN', '933', 'currency'],
+    ['SLE', '925', 'currency'],
+    ['SVC', '222', 'currency'],
+    ['XAD', '396', 'fund'],
+    ['XCG', '532', 'currency'],
+    ['ZWG', '924', 'currency'],
+  ] as const)(
     'verifies the individually sourced numeric mapping for %s',
-    (code, numericCode) => {
+    (code, numericCode, classification) => {
       expect(getCurrencyMetadata(code)).toMatchObject({
         numericCode,
-        classification: 'currency',
+        classification,
       })
     },
   )
@@ -154,16 +184,16 @@ describe('ordinary currency definitions', () => {
     ['KZT', '398', 2, 'Kazakhstani tenge', 'تنگهٔ قزاقستان'],
     ['MYR', '458', 2, 'Malaysian ringgit', 'رینگیت مالزی'],
     ['VND', '704', 0, 'Vietnamese dong', 'دانگ ویتنام'],
-    ['HUF', '348', 2, 'Hungarian forint', 'فورینت مجارستان'],
+    ['HUF', '348', 0, 'Hungarian forint', 'فورینت مجارستان'],
     ['RON', '946', 2, 'Romanian leu', 'لئوی رومانی'],
     ['RSD', '941', 2, 'Serbian dinar', 'دینار صربستان'],
   ] as const)(
     'registers and localizes the verified %s major unit',
-    (code, numericCode, minorUnitExponent, en, fa) => {
+    (code, numericCode, displayDecimalPlaces, en, fa) => {
       expect(getCurrencyMetadata(code)).toMatchObject({
         code,
         numericCode,
-        minorUnitExponent,
+        displayDecimalPlaces,
         classification: 'currency',
       })
       const unit = registry.resolveUnit({ scheme: 'iso-4217', code })
@@ -173,6 +203,22 @@ describe('ordinary currency definitions', () => {
       expect(getUnitName(unit.id, { display: 'symbol' })).toBe(unit.symbol)
     },
   )
+
+  it('formats exact monetary amounts without applying CLDR display precision automatically', () => {
+    const formatter = createQuantityFormatter({
+      kit: createQuantityKit({ registry, locale: 'en-US' }),
+    })
+    const exact = parseNumber('1.2345')
+    for (const code of ['JPY', 'USD', 'BHD']) {
+      const result = formatter.formatQuantityDetailed('1.2345', code, {
+        numberStyle: 'digits',
+      })
+      expect(result.conversion.value).toEqual(exact)
+      expect(result.displayed).toEqual(exact)
+      expect(result.changedByRounding).toBe(false)
+      expect(result.text).toContain('1.2345')
+    }
+  })
 
   it('keeps new plural forms and ordinary currency groups distinct', () => {
     expect(getUnitName('currency.ron', { locale: 'en-GB', value: 2 })).toBe(
@@ -346,6 +392,27 @@ describe('explicit Iranian rial and toman profiles', () => {
     )
     expect(currencyUnitNames['currency.rial']?.fa).toBe('ریال')
     expect(currencyUnitNames['currency.toman']?.fa).toBe('تومان')
+  })
+
+  it('preserves exact conversions and Persian mixed formatting for the legacy IRR alias', () => {
+    const legacy = createCatalogRegistry({
+      catalogs: [
+        createCurrencyCatalog(['IRR']),
+        createIranianRialTomanCatalog({ aliases: true, legacyIrrAlias: true }),
+      ],
+    })
+    const kit = createQuantityKit({ registry: legacy, locale: 'fa-IR' })
+    expect(toDecimalString(kit.convert(10000, 'IRR', 'TOMAN').value)).toBe(
+      '1000',
+    )
+    expect(toDecimalString(kit.convert(15, 'IRR', 'TOMAN').value)).toBe('1.5')
+    expect(
+      createQuantityFormatter({ kit }).formatQuantity(15, 'IRR', {
+        mode: 'mixed',
+        units: ['TOMAN', 'IRR'],
+        numberStyle: 'words',
+      }),
+    ).toBe('یک تومان و پنج ریال')
   })
 
   it('enables informal aliases explicitly and isolates independently versioned ratios', () => {

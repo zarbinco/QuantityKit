@@ -10,45 +10,38 @@ import {
   additionalOrdinaryNames,
   cldrFiles,
   cldrRelease,
-  minorUnitOverrides,
-  nonOrdinaryCodes,
-  numericCodeOverrides,
-  retainedMetadataOnly,
-  sixPublicationDate,
-  sixSha256,
+  currencySelectionDate,
+  czechNumericCodes,
+  metadataOnlyClassifications,
 } from './currency-source-manifest.mjs'
 
-const [sixPath, cldrCommonDirectory, mode, ...extra] = process.argv.slice(2)
+const [cldrCommonDirectory, mode, ...extra] = process.argv.slice(2)
 if (
-  !sixPath ||
   !cldrCommonDirectory ||
   (mode !== undefined && mode !== '--write') ||
   extra.length !== 0
 ) {
   throw new Error(
-    'Provide the SIX List One XML and the CLDR common directory, with --write to update the checked-in data.',
+    'Provide the pinned CLDR common directory, with --write to update the checked-in data.',
   )
 }
 
-const sixXml = readSnapshot(sixPath, sixSha256)
 const cldr = Object.fromEntries(
   Object.entries(cldrFiles).map(([path, hash]) => [
     path,
     readSnapshot(join(cldrCommonDirectory, path), hash),
   ]),
 )
-const six = readSix(sixXml)
 const supplemental = cldr['supplemental/supplementalData.xml']
 const ordinary = selectOrdinaryCurrencies(
   cldr['validity/currency.xml'],
   supplemental,
 )
-verifySixCoverage(six, ordinary)
-const { facts, names, symbols } = collectData(six, cldr, ordinary)
+const { facts, names, symbols } = collectData(cldr, ordinary)
 
 const generatedFiles = {
   'src/catalog/currencies/verified-data.ts': `
-export const verifiedCurrencySource = { publishedAt: ${JSON.stringify(sixPublicationDate)}, cldrRelease: ${JSON.stringify(cldrRelease)} } as const
+export const verifiedCurrencySource = { publishedAt: ${JSON.stringify(currencySelectionDate)}, cldrRelease: ${JSON.stringify(cldrRelease)} } as const
 export const currencyFacts = ${JSON.stringify(facts, null, 2)} as const`,
   'src/catalog/currencies/display-symbols.ts': `
 const symbols: Readonly<Record<string, string>> = ${JSON.stringify(symbols, null, 2)}
@@ -77,17 +70,8 @@ for (const [path, source] of Object.entries(generatedFiles)) {
     )
 }
 
-const unshipped = nonOrdinaryCodes.filter(
-  (code) => !Object.hasOwn(retainedMetadataOnly, code),
-)
 process.stdout.write(
-  `Verified ${ordinary.length} ordinary currency definitions and ${facts.length - ordinary.length} metadata-only records against ${six.size} unique SIX List One codes (${sixPublicationDate}).\n`,
-)
-process.stdout.write(
-  `Verified licensed CLDR ${cldrRelease} localization data and all pinned source hashes.\n`,
-)
-process.stdout.write(
-  `Nonordinary List One codes outside the shipped selection: ${unshipped.join(', ')}.\n`,
+  `${mode === '--write' ? 'Generated' : 'Verified'} ${ordinary.length} ordinary currencies and ${facts.length - ordinary.length} metadata-only records for ${currencySelectionDate} from pinned CLDR ${cldrRelease} inputs and maintained Czech codebook mappings.\n`,
 )
 
 function readSnapshot(path, expectedHash) {
@@ -104,39 +88,6 @@ function readSnapshot(path, expectedHash) {
     `Unexpected source hash for ${path}.`,
   )
   return bytes.toString('utf8')
-}
-
-function readSix(xml) {
-  const publishedAt = /<ISO_4217\b[^>]*\bPblshd="(\d{4}-\d{2}-\d{2})"/u.exec(
-    xml,
-  )?.[1]
-  assert.equal(
-    publishedAt,
-    sixPublicationDate,
-    'The SIX publication date differs from the pinned snapshot.',
-  )
-  const rows = new Map()
-  for (const [, entry] of xml.matchAll(/<CcyNtry>([\s\S]*?)<\/CcyNtry>/gu)) {
-    const code = /<Ccy>([A-Z]{3})<\/Ccy>/u.exec(entry)?.[1]
-    if (code === undefined) continue
-    const numericCode = /<CcyNbr>(\d{3})<\/CcyNbr>/u.exec(entry)?.[1]
-    const exponent = /<CcyMnrUnts>(\d+|N\.A\.)<\/CcyMnrUnts>/u.exec(entry)?.[1]
-    assert.ok(
-      numericCode !== undefined && exponent !== undefined,
-      `${code} has an incomplete SIX row.`,
-    )
-    const minorUnitExponent = exponent === 'N.A.' ? null : Number(exponent)
-    const isFund = /<CcyNm\b[^>]*\bIsFund="true"/u.test(entry)
-    const record = { numericCode, minorUnitExponent, isFund }
-    if (rows.has(code))
-      assert.deepEqual(
-        rows.get(code),
-        record,
-        `${code} has conflicting SIX country rows.`,
-      )
-    else rows.set(code, record)
-  }
-  return rows
 }
 
 function selectOrdinaryCurrencies(validity, supplemental) {
@@ -159,8 +110,8 @@ function selectOrdinaryCurrencies(validity, supplemental) {
     if (
       code !== undefined &&
       readAttribute(attributes, 'tender') !== 'false' &&
-      (from === undefined || from <= sixPublicationDate) &&
-      (to === undefined || to >= sixPublicationDate)
+      (from === undefined || from <= currencySelectionDate) &&
+      (to === undefined || to >= currencySelectionDate)
     )
       tender.add(code)
   }
@@ -173,25 +124,7 @@ function selectOrdinaryCurrencies(validity, supplemental) {
   return [...tender, ...Object.keys(additionalOrdinaryNames)].sort()
 }
 
-function verifySixCoverage(six, ordinary) {
-  const explicitExclusions = new Set(nonOrdinaryCodes)
-  assert.deepEqual(
-    [...new Set([...ordinary, ...explicitExclusions])].sort(),
-    [...six.keys()].sort(),
-    'An official List One code was added or removed without an explicit classification.',
-  )
-  assert.deepEqual(
-    ordinary,
-    [...six.keys()].filter((code) => !explicitExclusions.has(code)).sort(),
-    'The classified SIX and CLDR ordinary sets differ.',
-  )
-  assert.ok(
-    ordinary.every((code) => six.get(code)?.isFund === false),
-    'A fund code was included as an ordinary currency.',
-  )
-}
-
-function collectData(six, cldr, ordinary) {
+function collectData(cldr, ordinary) {
   const supplemental = cldr['supplemental/supplementalData.xml']
   const numericMappings = new Map(
     Array.from(
@@ -201,6 +134,22 @@ function collectData(six, cldr, ordinary) {
       ([, code, numeric]) => [code, numeric.padStart(3, '0')],
     ),
   )
+  const codes = [
+    ...ordinary,
+    ...Object.keys(metadataOnlyClassifications),
+  ].sort()
+  assert.equal(
+    new Set(codes).size,
+    codes.length,
+    'Selected currency codes overlap.',
+  )
+  for (const [code, numeric] of Object.entries(czechNumericCodes)) {
+    assert.ok(
+      codes.includes(code) && !numericMappings.has(code),
+      `The Czech codebook mapping for ${code} is not needed by this selection.`,
+    )
+    numericMappings.set(code, numeric)
+  }
   const displayDigits = new Map(
     Array.from(
       supplemental.matchAll(
@@ -209,8 +158,9 @@ function collectData(six, cldr, ordinary) {
       ([, code, digits]) => [code, Number(digits)],
     ),
   )
+  const defaultDigits = displayDigits.get('DEFAULT')
   assert.ok(
-    displayDigits.has('DEFAULT'),
+    defaultDigits !== undefined,
     'The CLDR display precision default is missing.',
   )
 
@@ -220,54 +170,26 @@ function collectData(six, cldr, ordinary) {
   const facts = []
   const names = []
   const symbols = {}
-  const numericDifferences = []
-  const exponentDifferences = []
-  for (const code of [
-    ...ordinary,
-    ...Object.keys(retainedMetadataOnly),
-  ].sort()) {
-    const official = six.get(code)
-    assert.ok(official, `${code} is absent from SIX List One.`)
-    const cldrNumeric = numericMappings.get(code)
-    if (cldrNumeric !== official.numericCode) numericDifferences.push(code)
-    const numericCode = numericCodeOverrides[code] ?? cldrNumeric
-    assert.equal(
-      numericCode,
-      official.numericCode,
-      `${code} has an unverified numeric currency code.`,
+  for (const code of codes) {
+    const numericCode = numericMappings.get(code)
+    assert.match(
+      numericCode ?? '',
+      /^\d{3}$/u,
+      `${code} must have a three-digit numeric code.`,
     )
 
     const localization = currencyLabelOverrides[code] ?? {}
     const en = english.get(code)
     const name = localization.name ?? en?.name
-    assert.ok(name, `${code} has no verified currency name.`)
-    const special = retainedMetadataOnly[code]
-    if (special !== undefined) {
-      assert.equal(
-        special.minorUnitExponent,
-        official.minorUnitExponent,
-        `${code} has an unverified ISO minor unit.`,
-      )
-      facts.push([
-        code,
-        numericCode,
-        name,
-        special.minorUnitExponent,
-        special.classification,
-      ])
+    assert.ok(name, `${code} has no currency name.`)
+    const classification = metadataOnlyClassifications[code]
+    if (classification !== undefined) {
+      facts.push([code, numericCode, name, null, classification])
       continue
     }
 
-    const cldrDigits = displayDigits.get(code) ?? displayDigits.get('DEFAULT')
-    if (cldrDigits !== official.minorUnitExponent)
-      exponentDifferences.push(code)
-    const minorUnitExponent = minorUnitOverrides[code] ?? cldrDigits
-    assert.equal(
-      minorUnitExponent,
-      official.minorUnitExponent,
-      `${code} has an unverified ISO minor unit.`,
-    )
-    facts.push([code, numericCode, name, minorUnitExponent])
+    const displayDecimalPlaces = displayDigits.get(code) ?? defaultDigits
+    facts.push([code, numericCode, name, displayDecimalPlaces])
 
     const fa =
       localization.fa ??
@@ -290,16 +212,6 @@ function collectData(six, cldr, ordinary) {
     if (gbOne !== one || gbOther !== other) namesRow.push(gbOne, gbOther)
     names.push(namesRow)
   }
-  assert.deepEqual(
-    numericDifferences,
-    Object.keys(numericCodeOverrides).sort(),
-    'Numeric overrides must match the verified CLDR differences.',
-  )
-  assert.deepEqual(
-    exponentDifferences,
-    Object.keys(minorUnitOverrides).sort(),
-    'ISO minor unit overrides must match the verified CLDR display differences.',
-  )
   return { facts, names, symbols }
 }
 

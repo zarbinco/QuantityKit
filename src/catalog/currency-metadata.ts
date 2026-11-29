@@ -16,15 +16,15 @@ export interface CurrencyMetadata {
   readonly code: string
   readonly numericCode: string
   readonly name: string
-  readonly minorUnitExponent: number | null
+  /** CLDR display precision for ordinary currencies, or null for metadata-only records. */
+  readonly displayDecimalPlaces: number | null
   readonly classification: CurrencyClassification
   readonly sourceDate: string
 }
 
 export const currencyMetadataSnapshot = /* @__PURE__ */ Object.freeze({
-  source: 'SIX ISO 4217 List One',
-  sourceUrl:
-    'https://www.six-group.com/dam/download/financial-information/data-center/iso-currrency/lists/list-one.xml',
+  source: `Unicode CLDR ${verifiedCurrencySource.cldrRelease} and Czech Statistical Office currency codebook`,
+  sourceUrl: `https://cldr.unicode.org/downloads/cldr-${verifiedCurrencySource.cldrRelease}`,
   publishedAt: verifiedCurrencySource.publishedAt,
   cldrRelease: verifiedCurrencySource.cldrRelease,
   coverage: 'selected',
@@ -43,14 +43,14 @@ function buildCurrencyMetadata(): readonly CurrencyMetadata[] {
         code,
         numericCode,
         name,
-        minorUnitExponent,
+        displayDecimalPlaces,
         classification = 'currency' as const,
       ]) =>
         Object.freeze({
           code,
           numericCode,
           name,
-          minorUnitExponent,
+          displayDecimalPlaces,
           classification,
           sourceDate: currencyMetadataSnapshot.publishedAt,
         }),

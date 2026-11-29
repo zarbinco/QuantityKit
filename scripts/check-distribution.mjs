@@ -93,6 +93,18 @@ try {
     'The installed package should expose the declared public entry points.',
   )
   assert.equal(installed.type, 'module', 'The package should use ESM.')
+  assert.equal(
+    installed.license,
+    'MIT',
+    'The packed project license should be MIT.',
+  )
+  for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+    assert.deepEqual(
+      readFileSync(join(packageRoot, file)),
+      readFileSync(join(repository, file)),
+      `The packed ${file} should match the repository file.`,
+    )
+  }
   assert.deepEqual(
     installed.exports['.'],
     { types: './dist/index.d.ts', import: './dist/index.js' },
@@ -152,7 +164,7 @@ try {
     stdio: 'inherit',
   })
   process.stdout.write(
-    'Verified the packed public API, notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
+    'Verified the packed public API, license and notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
   )
 } finally {
   assert.equal(dirname(realpathSync(consumer)), temporaryRoot)
@@ -208,7 +220,12 @@ function verifyPublicApi(packageRoot, exports) {
 }
 
 function expectedFiles(packageRoot, exports) {
-  const files = new Set(['README.md', 'THIRD_PARTY_NOTICES.md', 'package.json'])
+  const files = new Set([
+    'LICENSE',
+    'README.md',
+    'THIRD_PARTY_NOTICES.md',
+    'package.json',
+  ])
   const pending = Object.values(exports).flatMap(({ import: js, types }) => {
     assert.match(js, /^\.\/dist\/.+\.js$/u)
     assert.equal(types, js.replace(/\.js$/u, '.d.ts'))

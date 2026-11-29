@@ -61,7 +61,10 @@ import {
   createIranianRialTomanCatalog,
   type IranianRialTomanOptions,
 } from '@zarbinco/quantity-kit/catalog/currency'
-import { getCurrencyMetadata } from '@zarbinco/quantity-kit/catalog/currency-metadata'
+import {
+  getCurrencyMetadata,
+  type CurrencyMetadata,
+} from '@zarbinco/quantity-kit/catalog/currency-metadata'
 import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
 import {
   createUnitLocalizer,
@@ -141,12 +144,18 @@ const legacyRegistry: UnitRegistry = createStandardRegistry({
 const convertedLegacy: ConversionResult = convert('10000', 'IRR', 'TOMAN', {
   registry: legacyRegistry,
 })
+const rialMetadata: CurrencyMetadata | undefined = getCurrencyMetadata('IRR')
+const goldMetadata: CurrencyMetadata | undefined = getCurrencyMetadata('XAU')
 if (
   toDecimalString(convertedLegacy.value) !== '1000' ||
   resolveUnit({ scheme: 'iso-4217', code: 'IRR' }, { registry: legacyRegistry })
     .id !== 'currency.irr' ||
   resolveUnit('AZN', { registry: legacyRegistry }).id !== 'currency.azn' ||
   getCurrencyMetadata('AZN')?.numericCode !== '944' ||
+  rialMetadata?.displayDecimalPlaces !== 0 ||
+  'minorUnitExponent' in rialMetadata ||
+  goldMetadata?.displayDecimalPlaces !== null ||
+  getCurrencyMetadata('AUD')?.numericCode !== '036' ||
   getUnitName('length.quectometer', nameOptions) !== 'quectometres'
 ) {
   throw new Error('The packed catalog completion APIs are incompatible.')
