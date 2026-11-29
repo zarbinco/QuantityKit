@@ -18,6 +18,11 @@ const npmCli = process.env.npm_execpath
 assert.ok(npmCli, 'Run this smoke test with npm run test:distribution.')
 
 const packageName = '@zarbinco/quantity-kit'
+const licenseAndNoticeFiles = [
+  'LICENSE',
+  'LICENSE-UNICODE',
+  'THIRD_PARTY_NOTICES.md',
+]
 const repository = fileURLToPath(new URL('../', import.meta.url))
 const publicExports = JSON.parse(
   readFileSync(join(repository, 'package.json'), 'utf8'),
@@ -98,7 +103,7 @@ try {
     'MIT',
     'The packed project license should be MIT.',
   )
-  for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+  for (const file of licenseAndNoticeFiles) {
     assert.deepEqual(
       readFileSync(join(packageRoot, file)),
       readFileSync(join(repository, file)),
@@ -164,7 +169,7 @@ try {
     stdio: 'inherit',
   })
   process.stdout.write(
-    'Verified the packed public API, license and notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
+    'Verified the packed public API, licenses and notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
   )
 } finally {
   assert.equal(dirname(realpathSync(consumer)), temporaryRoot)
@@ -220,12 +225,7 @@ function verifyPublicApi(packageRoot, exports) {
 }
 
 function expectedFiles(packageRoot, exports) {
-  const files = new Set([
-    'LICENSE',
-    'README.md',
-    'THIRD_PARTY_NOTICES.md',
-    'package.json',
-  ])
+  const files = new Set([...licenseAndNoticeFiles, 'README.md', 'package.json'])
   const pending = Object.values(exports).flatMap(({ import: js, types }) => {
     assert.match(js, /^\.\/dist\/.+\.js$/u)
     assert.equal(types, js.replace(/\.js$/u, '.d.ts'))

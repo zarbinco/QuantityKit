@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-### 1.0.0
+### 1.0.1
+
+- Include a standalone Unicode License v3 file for bundled CLDR data.
+- Publish stable releases through GitHub Actions and npm Trusted Publishing with provenance.
+
+## 1.0.0
 
 QuantityKit's first stable release provides:
 

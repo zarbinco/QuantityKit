@@ -1,0 +1,88 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Verify and pack the release
+    if: github.repository == 'zarbinco/QuantityKit' && github.event.release.prerelease == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - name: Verify the release tag and package metadata
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const assert = require('node:assert/strict')
+          const pkg = require('./package.json')
+          const lock = require('./package-lock.json')
+          assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u)
+          assert.equal(process.env.GITHUB_REF_NAME, `v${pkg.version}`)
+          assert.equal(pkg.name, '@zarbinco/quantity-kit')
+          assert.equal(pkg.private, false)
+          assert.equal(pkg.publishConfig.access, 'public')
+          assert.equal(lock.version, pkg.version)
+          assert.equal(lock.packages[''].version, pkg.version)
+          NODE
+      - run: npm ci
+      - run: npm run check
+      - name: Pack and inspect the release archive
+        shell: bash
+        run: |
+          release_dir="$RUNNER_TEMP/npm-release"
+          mkdir "$release_dir"
+          npm pack --ignore-scripts --pack-destination "$release_dir"
+          archive="$release_dir/zarbinco-quantity-kit-${GITHUB_REF_NAME#v}.tgz"
+          tar -tzf "$archive"
+          for license in LICENSE LICENSE-UNICODE THIRD_PARTY_NOTICES.md; do
+            tar -xOzf "$archive" "package/$license" | cmp - "$license"
+          done
+          cd "$release_dir"
+          mv "$archive" quantitykit.tgz
+          sha256sum quantitykit.tgz > SHA256SUMS
+      - name: Upload the verified release archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/npm-release/
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    name: Publish with npm Trusted Publishing
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Download the verified release archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-release
+          path: ${{ runner.temp }}/npm-release/
+      - name: Verify and publish the release archive
+        working-directory: ${{ runner.temp }}/npm-release/
+        run: |
+          sha256sum --check SHA256SUMS
+          npm publish ./quantitykit.tgz --access public --ignore-scripts

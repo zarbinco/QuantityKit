@@ -23,7 +23,7 @@ npm run build
 npm pack
 ```
 
-In a separate application, run `npm install /path/to/zarbinco-quantity-kit-1.0.0.tgz` with the path to the generated archive.
+In a separate application, run `npm install /path/to/package.tgz` with the archive path printed by `npm pack`.
 
 ## Bundle size
 

@@ -1,6 +1,6 @@
 {
   "name": "@zarbinco/quantity-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": false,
   "description": "A precision-first TypeScript toolkit for exact unit conversion, number-to-words, and multilingual quantity formatting with Alpine.js integration.",
   "license": "MIT",
@@ -34,6 +34,7 @@
   },
   "files": [
     "dist",
+    "LICENSE-UNICODE",
     "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
