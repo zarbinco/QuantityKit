@@ -25,12 +25,113 @@
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./catalog": {
+      "types": "./dist/catalog/index.d.ts",
+      "import": "./dist/catalog/index.js"
+    },
+    "./catalog/all": {
+      "types": "./dist/catalog/all.d.ts",
+      "import": "./dist/catalog/all.js"
+    },
+    "./catalog/mass": {
+      "types": "./dist/catalog/mass.d.ts",
+      "import": "./dist/catalog/mass.js"
+    },
+    "./catalog/length": {
+      "types": "./dist/catalog/length.d.ts",
+      "import": "./dist/catalog/length.js"
+    },
+    "./catalog/area": {
+      "types": "./dist/catalog/area.d.ts",
+      "import": "./dist/catalog/area.js"
+    },
+    "./catalog/volume": {
+      "types": "./dist/catalog/volume.d.ts",
+      "import": "./dist/catalog/volume.js"
+    },
+    "./catalog/duration": {
+      "types": "./dist/catalog/duration.d.ts",
+      "import": "./dist/catalog/duration.js"
+    },
+    "./catalog/temperature": {
+      "types": "./dist/catalog/temperature.d.ts",
+      "import": "./dist/catalog/temperature.js"
+    },
+    "./catalog/speed": {
+      "types": "./dist/catalog/speed.d.ts",
+      "import": "./dist/catalog/speed.js"
+    },
+    "./catalog/acceleration": {
+      "types": "./dist/catalog/acceleration.d.ts",
+      "import": "./dist/catalog/acceleration.js"
+    },
+    "./catalog/pressure": {
+      "types": "./dist/catalog/pressure.d.ts",
+      "import": "./dist/catalog/pressure.js"
+    },
+    "./catalog/energy": {
+      "types": "./dist/catalog/energy.d.ts",
+      "import": "./dist/catalog/energy.js"
+    },
+    "./catalog/power": {
+      "types": "./dist/catalog/power.d.ts",
+      "import": "./dist/catalog/power.js"
+    },
+    "./catalog/force": {
+      "types": "./dist/catalog/force.d.ts",
+      "import": "./dist/catalog/force.js"
+    },
+    "./catalog/digital-storage": {
+      "types": "./dist/catalog/digital-storage.d.ts",
+      "import": "./dist/catalog/digital-storage.js"
+    },
+    "./catalog/data-transfer-rate": {
+      "types": "./dist/catalog/data-transfer-rate.d.ts",
+      "import": "./dist/catalog/data-transfer-rate.js"
+    },
+    "./catalog/angle": {
+      "types": "./dist/catalog/angle.d.ts",
+      "import": "./dist/catalog/angle.js"
+    },
+    "./catalog/frequency": {
+      "types": "./dist/catalog/frequency.d.ts",
+      "import": "./dist/catalog/frequency.js"
+    },
+    "./catalog/density": {
+      "types": "./dist/catalog/density.d.ts",
+      "import": "./dist/catalog/density.js"
+    },
+    "./catalog/fuel": {
+      "types": "./dist/catalog/fuel.d.ts",
+      "import": "./dist/catalog/fuel.js"
+    },
+    "./catalog/count": {
+      "types": "./dist/catalog/count.d.ts",
+      "import": "./dist/catalog/count.js"
+    },
+    "./catalog/currency": {
+      "types": "./dist/catalog/currency.d.ts",
+      "import": "./dist/catalog/currency.js"
+    },
+    "./catalog/currency-metadata": {
+      "types": "./dist/catalog/currency-metadata.d.ts",
+      "import": "./dist/catalog/currency-metadata.js"
+    },
+    "./catalog/localization": {
+      "types": "./dist/catalog/localization.d.ts",
+      "import": "./dist/catalog/localization.js"
+    },
+    "./catalog/additional-si": {
+      "types": "./dist/catalog/additional-si.d.ts",
+      "import": "./dist/catalog/additional-si.js"
     }
   },
   "types": "./dist/index.d.ts",
@@ -42,6 +143,7 @@
     "test:watch": "vitest --watch",
     "test:coverage": "vitest run --coverage",
     "test:distribution": "node scripts/check-distribution.mjs",
+    "test:browser-bundles": "node scripts/check-browser-bundles.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings 0",
     "lint:fix": "eslint . --fix --max-warnings 0",

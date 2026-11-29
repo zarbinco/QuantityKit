@@ -9,15 +9,19 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, posix } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, URL } from 'node:url'
+import ts from 'typescript'
 
 const npmCli = process.env.npm_execpath
 assert.ok(npmCli, 'Run this smoke test with npm run test:distribution.')
 
 const packageName = '@zarbinco/quantity-kit'
 const repository = fileURLToPath(new URL('../', import.meta.url))
+const publicExports = JSON.parse(
+  readFileSync(join(repository, 'package.json'), 'utf8'),
+).exports
 const temporaryRoot = realpathSync(tmpdir())
 const consumer = mkdtempSync(join(temporaryRoot, 'quantitykit-consumer-'))
 
@@ -45,15 +49,9 @@ try {
     'npm should pack the expected package.',
   )
   assert.deepEqual(
-    archive.files.map(({ path }) => path).sort(),
-    [
-      'README.md',
-      'dist/index.d.ts',
-      'dist/index.js',
-      'dist/index.js.map',
-      'package.json',
-    ],
-    'The archive should contain only the distribution files and package metadata.',
+    archive.bundled,
+    [],
+    'The archive should have no bundled dependencies.',
   )
 
   writeFileSync(
@@ -86,9 +84,9 @@ try {
   )
   const installed = JSON.parse(readFileSync(installedManifest, 'utf8'))
   assert.deepEqual(
-    Object.keys(installed.exports),
-    ['.'],
-    'Only the root entry point is public.',
+    installed.exports,
+    publicExports,
+    'The installed package should expose the declared public entry points.',
   )
   assert.equal(installed.type, 'module', 'The package should use ESM.')
   assert.deepEqual(
@@ -107,6 +105,13 @@ try {
       `The package should have no ${field}.`,
     )
   }
+
+  const packedFiles = archive.files.map(({ path }) => path).sort()
+  assert.deepEqual(
+    packedFiles,
+    expectedFiles(dirname(installedManifest), installed.exports),
+    'The pack should contain only public entries, reachable build chunks, source maps, and package documentation.',
+  )
 
   const fixture = fileURLToPath(
     new URL('./fixtures/package-consumer.mts', import.meta.url),
@@ -133,10 +138,61 @@ try {
     cwd: consumer,
     stdio: 'inherit',
   })
+  const catalogFixture = fileURLToPath(
+    new URL('./fixtures/catalog-consumer.mjs', import.meta.url),
+  )
+  copyFileSync(catalogFixture, join(consumer, 'catalog-consumer.mjs'))
+  execFileSync(process.execPath, [join(consumer, 'catalog-consumer.mjs')], {
+    cwd: consumer,
+    stdio: 'inherit',
+  })
   process.stdout.write(
-    'Verified the packed files, ESM entry point, TypeScript declarations, and registry-backed conversions.\n',
+    'Verified packed entries and notices, TypeScript declarations, and cross-entry conversion in JavaScript and TypeScript.\n',
   )
 } finally {
   assert.equal(dirname(realpathSync(consumer)), temporaryRoot)
   rmSync(consumer, { recursive: true, force: true, maxRetries: 3 })
+}
+
+function expectedFiles(packageRoot, exports) {
+  const files = new Set(['README.md', 'THIRD_PARTY_NOTICES.md', 'package.json'])
+  const pending = Object.values(exports).flatMap(({ import: js, types }) => {
+    assert.match(js, /^\.\/dist\/.+\.js$/u)
+    assert.equal(types, js.replace(/\.js$/u, '.d.ts'))
+    return [js.slice(2), types.slice(2)]
+  })
+  while (pending.length > 0) {
+    const file = pending.pop()
+    if (files.has(file)) continue
+    assert.match(file, /^dist\/.+\.(?:js|d\.ts)$/u)
+    const content = readFileSync(join(packageRoot, file), 'utf8')
+    files.add(file)
+    if (file.endsWith('.js')) {
+      const sourceMap = /\/\/# sourceMappingURL=(\S+)\s*$/u.exec(content)
+      if (sourceMap === null) {
+        assert.match(
+          content.trim(),
+          /^(?:export \{[^}]+\} from "[^"]+";\s*)+$/u,
+          `Expected a source map for ${file}.`,
+        )
+      } else {
+        assert.equal(sourceMap[1], `${posix.basename(file)}.map`)
+        files.add(`${file}.map`)
+      }
+    }
+
+    for (const { fileName } of ts.preProcessFile(content, true, true)
+      .importedFiles) {
+      assert.match(
+        fileName,
+        /^\.{1,2}\//u,
+        `An external import in ${file} would require a runtime dependency.`,
+      )
+      const path = posix.join(posix.dirname(file), fileName)
+      pending.push(
+        file.endsWith('.d.ts') ? path.replace(/\.js$/u, '.d.ts') : path,
+      )
+    }
+  }
+  return [...files].sort()
 }

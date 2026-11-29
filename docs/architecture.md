@@ -2,7 +2,7 @@
 
 QuantityKit is designed for exact quantity calculations and localized presentation in browsers and Node.js. Deterministic operations use local data and caller-provided context. The core uses standard JavaScript APIs and has no framework or service dependencies.
 
-The package provides an exact numeric engine, immutable unit registries and conversion, number spelling and cardinal plural selection for Persian and English, and isolated instance configuration. Quantity formatting, production catalogs, and framework adapters remain planned. See the [README](../README.md) for the public entry point and examples.
+The package provides an exact numeric engine, immutable unit registries and conversion, opt-in standard catalogs, unit names and number spelling for Persian and English, cardinal plural selection, and isolated instance configuration. Quantity formatting and framework adapters remain planned. [README](../README.md)
 
 ## Module boundaries
 
@@ -87,7 +87,9 @@ Future quantity formatting can reuse spelling and plural selection. Unit labels 
 
 ## Catalog and currency profiles
 
-Organize catalog definitions by quantity family so applications can select what they use. The intended coverage includes currency, mass, length, area, volume, duration, temperature, speed, acceleration, pressure, energy, power, force, digital storage, data transfer rate, angle, frequency, density, fuel consumption, and count and packaging. The catalog should accommodate SI, metric, Imperial, US customary, decimal and binary digital, standard currency, and application-specific units.
+Catalog subpaths expose immutable definitions by quantity family. `createCatalogRegistry` gathers their dependencies and validates the combined records with the same engine used for custom registries. The package build shares registry internals across the root and subpath entry points. Currency metadata and localized names have independent entry points. The combined catalog enables ordinary units and currencies. Density bridges, packaging profiles, Iranian monetary profiles, and exchange relationships are explicit application choices. [Standard catalogs](standard-catalogs.md) · [Supported units](unit-reference.md)
+
+Ordinary currency selections share verified definitions by code. Equivalent selections reuse those identities during composition, and custom catalog conflicts still raise registry errors. An explicit Iranian profile policy can replace the ordinary currency catalog’s `IRR` string alias during composition while preserving the ISO 4217 code mapping. Standard prefix names derive from approved base identities and the same SI and IEC tables used for exact factors. Localization can describe an on-demand unit before an application registers it. [Currency data](currency-data.md) · [Prefixed units](standard-catalogs.md#prefixed-units-and-compound-names)
 
 Apply SI prefixes from quecto through quetta according to each unit's permitted prefixes. These prefixes scale unit definitions. Word scales such as “million” describe numbers within a locale. Mixed-unit chains are ordered decompositions, such as hours, minutes, and seconds. Give each its own data and policy. [BIPM SI prefixes](https://www.bipm.org/en/measurement-units/si-prefixes/)
 

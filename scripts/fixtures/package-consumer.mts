@@ -40,6 +40,23 @@ import type {
   SpellingErrorCode,
   TrailingZeroPolicy,
 } from '@zarbinco/quantity-kit'
+import {
+  createCatalogRegistry,
+  type CatalogRegistryOptions,
+  type UnitCatalog,
+} from '@zarbinco/quantity-kit/catalog'
+import { createStandardRegistry } from '@zarbinco/quantity-kit/catalog/all'
+import {
+  createCurrencyCatalog,
+  createIranianRialTomanCatalog,
+  type IranianRialTomanOptions,
+} from '@zarbinco/quantity-kit/catalog/currency'
+import { getCurrencyMetadata } from '@zarbinco/quantity-kit/catalog/currency-metadata'
+import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
+import {
+  getUnitName,
+  type UnitNameOptions,
+} from '@zarbinco/quantity-kit/catalog/localization'
 
 const {
   BINARY_PREFIXES,
@@ -75,6 +92,50 @@ const {
   subtractExact,
   toDecimalString,
 } = quantityKit
+
+const catalog: UnitCatalog = massCatalog
+const catalogOptions: CatalogRegistryOptions = { catalogs: [catalog] }
+const catalogRegistry: UnitRegistry = createCatalogRegistry(catalogOptions)
+const standardRegistry: UnitRegistry = createStandardRegistry()
+const nameOptions: UnitNameOptions = { locale: 'en-GB', value: '2' }
+
+if (
+  convert('2500', 'g', 'kg', { registry: catalogRegistry }).value.numerator !==
+    '5' ||
+  resolveUnit('km', { registry: standardRegistry }).id !== 'length.kilometer' ||
+  createQuantityKit({ registry: standardRegistry }).resolveUnit('Hz').id !==
+    'frequency.hertz' ||
+  getUnitName('length.meter', nameOptions) !== 'metres'
+) {
+  throw new Error(
+    'The packed catalog types and root operations are incompatible.',
+  )
+}
+
+const legacyOptions: IranianRialTomanOptions = {
+  aliases: true,
+  legacyIrrAlias: true,
+}
+const legacyRegistry: UnitRegistry = createStandardRegistry({
+  catalogs: [
+    createIranianRialTomanCatalog(legacyOptions),
+    createCurrencyCatalog(['AZN', 'USD']),
+    createCurrencyCatalog(['USD', 'AZN', 'USD']),
+  ],
+})
+const convertedLegacy: ConversionResult = convert('10000', 'IRR', 'TOMAN', {
+  registry: legacyRegistry,
+})
+if (
+  toDecimalString(convertedLegacy.value) !== '1000' ||
+  resolveUnit({ scheme: 'iso-4217', code: 'IRR' }, { registry: legacyRegistry })
+    .id !== 'currency.irr' ||
+  resolveUnit('AZN', { registry: legacyRegistry }).id !== 'currency.azn' ||
+  getCurrencyMetadata('AZN')?.numericCode !== '944' ||
+  getUnitName('length.quectometer', nameOptions) !== 'quectometres'
+) {
+  throw new Error('The packed catalog completion APIs are incompatible.')
+}
 
 const publicExports = [
   'BINARY_PREFIXES',

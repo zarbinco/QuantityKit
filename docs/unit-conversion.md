@@ -379,7 +379,7 @@ A conversion result provides `original`, `value`, `from`, `to`, `model`, `exactn
 
 ## References
 
-The definitions in this guide are application fixtures. The registry does not include a complete standard-unit, currency, or UCUM catalog.
+The definitions in this guide are application fixtures. For ready-to-use definitions and catalog composition, see [Standard catalogs](standard-catalogs.md) and the [supported-unit reference](unit-reference.md). Standard-code lookups use the explicit mappings on registered definitions.
 
 - Coherent SI units, dimensional conventions, and decimal prefixes. [BIPM SI Brochure](https://www.bipm.org/en/si-brochure-9) and [BIPM SI prefixes](https://www.bipm.org/en/measurement-units/si-prefixes/)
 - Binary prefix names, symbols, and range. [IEC 80000-13:2025](https://webstore.iec.ch/en/publication/87379) and [BIPM SI Brochure](https://www.bipm.org/en/si-brochure-9)

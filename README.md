@@ -8,40 +8,16 @@ The core runs locally in modern browsers and Node.js without framework or runtim
 
 ## Current API
 
-The package is private. It supports unit and currency relationships through application-supplied registries. Production unit and currency catalogs, localized quantity formatting, and framework adapters are planned.
+The package is private. It provides opt-in standard catalogs, customizable unit registries, and Persian and English unit names. Localized quantity formatting and framework adapters are planned.
 
 ### Exact unit conversion
 
 ```ts
-import {
-  createQuantityKit,
-  createUnitRegistry,
-  toDecimalString,
-} from '@zarbinco/quantity-kit'
+import { createQuantityKit, toDecimalString } from '@zarbinco/quantity-kit'
+import { createCatalogRegistry } from '@zarbinco/quantity-kit/catalog'
+import { massCatalog } from '@zarbinco/quantity-kit/catalog/mass'
 
-const registry = createUnitRegistry({
-  quantityKinds: [{ id: 'mass', dimension: { mass: 1 } }],
-  groups: [
-    { id: 'metric-mass', quantityKind: 'mass', referenceUnit: 'mass.kilogram' },
-  ],
-  units: [
-    {
-      id: 'mass.kilogram',
-      quantityKind: 'mass',
-      group: 'metric-mass',
-      model: { type: 'multiplicative', factor: '1' },
-      exactness: 'exact',
-    },
-    {
-      id: 'mass.gram',
-      quantityKind: 'mass',
-      group: 'metric-mass',
-      model: { type: 'multiplicative', factor: '0.001' },
-      exactness: 'exact',
-    },
-  ],
-})
-
+const registry = createCatalogRegistry({ catalogs: [massCatalog] })
 const kit = createQuantityKit({
   registry,
   unitAliases: [[25, 'mass.kilogram']],
@@ -51,7 +27,11 @@ toDecimalString(result.value) // '1.5'
 result.exactness // 'exact'
 ```
 
-Registries distinguish quantity kinds, dimensions, and reference groups. They support affine temperatures, reciprocal fuel economy, caller-supplied density or exchange rates, and custom nonlinear relationships. The guide also shows standard-code resolution, packaging and currency profiles, SI and binary prefixes, compound units, and error handling. [Unit Conversion guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-conversion.md)
+Choose individual families or use `createStandardRegistry()` from `@zarbinco/quantity-kit/catalog/all`. `getUnitName` from `@zarbinco/quantity-kit/catalog/localization` supplies standalone names and symbols. The currency metadata entry can be used independently of conversion. [Standard catalogs](https://github.com/zarbinco/QuantityKit/blob/main/docs/standard-catalogs.md) · [Supported units](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-reference.md)
+
+Select ordinary currencies with `createCurrencyCatalog(['USD', 'AZN', 'GEL'])` from `@zarbinco/quantity-kit/catalog/currency`. For legacy databases that store rials under the string `IRR`, choose the Iranian profile with `legacyIrrAlias: true`. The ISO 4217 reference keeps its official identity. [Currency data and examples](https://github.com/zarbinco/QuantityKit/blob/main/docs/currency-data.md)
+
+`createUnitRegistry()` starts empty for applications that author their own definitions. Registries distinguish quantity kinds, dimensions, and reference groups. They support affine temperatures, reciprocal fuel economy, caller-supplied density or exchange rates, and custom nonlinear relationships. [Unit Conversion guide](https://github.com/zarbinco/QuantityKit/blob/main/docs/unit-conversion.md)
 
 ### Numbers in words
 
@@ -157,19 +137,20 @@ npm ci
 npm run check
 ```
 
-| Command                     | Purpose                                                          |
-| --------------------------- | ---------------------------------------------------------------- |
-| `npm run build`             | Build ESM, TypeScript declarations, and a JavaScript source map  |
-| `npm run dev`               | Rebuild the library when source changes                          |
-| `npm test`                  | Run source tests once                                            |
-| `npm run test:watch`        | Rerun tests as files change                                      |
-| `npm run test:coverage`     | Report coverage in the terminal and under `coverage/`            |
-| `npm run test:distribution` | Verify the built tarball from a separate consumer project        |
-| `npm run typecheck`         | Check TypeScript without emitting files                          |
-| `npm run lint`              | Check lint rules                                                 |
-| `npm run lint:fix`          | Apply safe ESLint fixes                                          |
-| `npm run format`            | Apply repository formatting                                      |
-| `npm run format:check`      | Verify repository formatting                                     |
-| `npm run check`             | Run format, lint, types, source tests, build, and package checks |
+| Command                        | Purpose                                                          |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `npm run build`                | Build ESM, TypeScript declarations, and JavaScript source maps   |
+| `npm run dev`                  | Rebuild the library when source changes                          |
+| `npm test`                     | Run source tests once                                            |
+| `npm run test:watch`           | Rerun tests as files change                                      |
+| `npm run test:coverage`        | Report coverage in the terminal and under `coverage/`            |
+| `npm run test:distribution`    | Verify the built tarball from a separate consumer project        |
+| `npm run test:browser-bundles` | Measure and check browser bundles from the packed package        |
+| `npm run typecheck`            | Check TypeScript without emitting files                          |
+| `npm run lint`                 | Check lint rules                                                 |
+| `npm run lint:fix`             | Apply safe ESLint fixes                                          |
+| `npm run format`               | Apply repository formatting                                      |
+| `npm run format:check`         | Verify repository formatting                                     |
+| `npm run check`                | Run format, lint, types, source tests, build, and package checks |
 
 See [Architecture](https://github.com/zarbinco/QuantityKit/blob/main/docs/architecture.md) for the design and [Contributing](https://github.com/zarbinco/QuantityKit/blob/main/CONTRIBUTING.md) for development conventions.
